@@ -48,9 +48,10 @@ async function getKey(secret: string): Promise<CryptoKey> {
   );
 }
 
-export async function signJWT(
-  payload: Omit<JWTPayload, "iat" | "exp">,
-  expiresInSeconds = ACCESS_TOKEN_TTL_SECONDS
+async function signWithSecret<T extends object>(
+  payload: T,
+  expiresInSeconds: number,
+  secret: string
 ): Promise<string> {
   const header = base64url(
     new TextEncoder().encode(JSON.stringify({ alg: "HS256", typ: "JWT" }))
@@ -61,7 +62,7 @@ export async function signJWT(
       JSON.stringify({ ...payload, iat: now, exp: now + expiresInSeconds })
     )
   );
-  const key = await getKey(JWT_SECRET);
+  const key = await getKey(secret);
   const sig = await crypto.subtle.sign(
     "HMAC",
     key,
@@ -70,12 +71,26 @@ export async function signJWT(
   return `${header}.${body}.${base64url(sig)}`;
 }
 
+export async function signJWT(
+  payload: Omit<JWTPayload, "iat" | "exp">,
+  expiresInSeconds = ACCESS_TOKEN_TTL_SECONDS
+): Promise<string> {
+  return signWithSecret(payload, expiresInSeconds, JWT_SECRET);
+}
+
 export async function verifyJWT(token: string): Promise<JWTPayload | null> {
+  return verifyWithSecret<JWTPayload>(token, JWT_SECRET);
+}
+
+async function verifyWithSecret<T extends { exp: number }>(
+  token: string,
+  secret: string
+): Promise<T | null> {
   try {
     const [header, body, sig] = token.split(".");
     if (!header || !body || !sig) return null;
 
-    const key = await getKey(JWT_SECRET);
+    const key = await getKey(secret);
     const valid = await crypto.subtle.verify(
       "HMAC",
       key,
@@ -87,7 +102,7 @@ export async function verifyJWT(token: string): Promise<JWTPayload | null> {
     );
     if (!valid) return null;
 
-    const payload: JWTPayload = JSON.parse(
+    const payload: T = JSON.parse(
       atob(body.replace(/-/g, "+").replace(/_/g, "/"))
     );
     if (payload.exp < Math.floor(Date.now() / 1000)) return null;
@@ -146,4 +161,39 @@ export async function hashRefreshToken(raw: string): Promise<string> {
 
 export function generateRefreshToken(): string {
   return base64url(crypto.getRandomValues(new Uint8Array(32)));
+}
+
+// ── Admin re-auth ("sudo mode") ───────────────────────────────────────────────
+// Mutating admin actions need a password check within the last
+// ADMIN_REAUTH_TTL_SECONDS. The access JWT's `iat` can't prove that, because
+// /api/auth/refresh re-issues access tokens without a password. So a separate
+// short-lived token is minted only by POST /api/admin/reauth.
+// It is signed with a DERIVED key, so it can never verify as an access token
+// (and vice versa) even though both share JWT_SECRET.
+
+export const ADMIN_REAUTH_COOKIE_NAME = "admin_reauth";
+export const ADMIN_REAUTH_TTL_SECONDS = 15 * 60;
+const ADMIN_REAUTH_KEY_SUFFIX = ":admin-reauth";
+
+interface AdminReauthPayload {
+  sub: string;
+  iat: number;
+  exp: number;
+}
+
+export async function signAdminReauthToken(userId: string): Promise<string> {
+  return signWithSecret(
+    { sub: userId },
+    ADMIN_REAUTH_TTL_SECONDS,
+    JWT_SECRET + ADMIN_REAUTH_KEY_SUFFIX
+  );
+}
+
+/** Returns the userId the token was issued to, or null if invalid/expired. */
+export async function verifyAdminReauthToken(token: string): Promise<string | null> {
+  const payload = await verifyWithSecret<AdminReauthPayload>(
+    token,
+    JWT_SECRET + ADMIN_REAUTH_KEY_SUFFIX
+  );
+  return payload?.sub ?? null;
 }

@@ -13,13 +13,23 @@ interface Props {
 export default function SignOutModal({ isOpen, onClose }: Props) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function handleSignOut() {
     setLoading(true);
+    setError(null);
     // Sync offline-queued expenses while this user's session still exists —
     // after logout they'd either be lost or sync into the next account.
     if (navigator.onLine) await flushQueue();
-    await fetch("/api/auth/logout", { method: "POST" });
+    // The session cookies are httpOnly, so only the server can clear them.
+    // If that call fails, the user is still signed in — say so instead of
+    // pretending it worked.
+    const res = await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
+    if (!res?.ok) {
+      setError("Couldn't sign out. Check your connection and try again.");
+      setLoading(false);
+      return;
+    }
     await clearLocalUserState();
     router.push("/login");
     router.refresh();
@@ -63,6 +73,12 @@ export default function SignOutModal({ isOpen, onClose }: Props) {
             {pendingCount !== 1 ? "haven't" : "hasn't"} synced yet. We&apos;ll try to sync{" "}
             {pendingCount !== 1 ? "them" : "it"} now — if you&apos;re still offline,{" "}
             {pendingCount !== 1 ? "they" : "it"} will be lost when you sign out.
+          </p>
+        )}
+
+        {error && (
+          <p role="alert" className="text-xs text-red-600 dark:text-red-400 text-center -mt-3 mb-4">
+            {error}
           </p>
         )}
 

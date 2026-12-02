@@ -1,24 +1,15 @@
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
-import { verifyJWT } from "@/lib/auth";
 import { getAdminStats } from "@/lib/data/admin";
 
+// Auth is enforced by app/(admin)/layout.tsx and proxy.ts.
 export default async function AdminPage() {
-  const cookieStore = await cookies();
-  const token = cookieStore.get("token")?.value ?? "";
-  const payload = await verifyJWT(token);
-  // Defense in depth — proxy.ts already redirects non-admins away from
-  // /admin, but this page doesn't rely on that alone.
-  if (!payload || payload.role !== "admin") redirect("/dashboard");
-
   const stats = await getAdminStats();
   const maxSignupCount = Math.max(1, ...stats.signupsByDay.map((d) => d.count));
 
   return (
-    <main className="min-h-screen bg-gray-50 dark:bg-gray-950 p-4">
-      <div className="max-w-lg mx-auto">
-        <div className="py-4 mb-3">
-          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Admin</h1>
+    <div>
+      <div>
+        <div className="py-2 mb-3">
+          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Overview</h1>
           <p className="text-sm text-gray-500 dark:text-gray-400">Signups &amp; activity</p>
         </div>
 
@@ -65,7 +56,7 @@ export default async function AdminPage() {
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 

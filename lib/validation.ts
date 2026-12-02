@@ -15,6 +15,10 @@ export const LoginSchema = z.object({
 export type RegisterInput = z.infer<typeof RegisterSchema>;
 export type LoginInput = z.infer<typeof LoginSchema>;
 
+export const AdminReauthSchema = z.object({
+  password: z.string().min(1, "Password is required").max(200),
+});
+
 // ── Categories ────────────────────────────────────────────────────────────────
 
 const hexColor = z

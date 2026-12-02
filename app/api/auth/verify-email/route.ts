@@ -64,6 +64,7 @@ export async function POST(req: NextRequest) {
 
   await User.findByIdAndUpdate(user._id, {
     isEmailVerified: true,
+    lastLoginAt: new Date(),
     $unset: { verifyOtp: 1, verifyOtpExpiresAt: 1 },
   });
 
