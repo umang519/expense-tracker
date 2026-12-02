@@ -19,6 +19,23 @@ export const AdminReauthSchema = z.object({
   password: z.string().min(1, "Password is required").max(200),
 });
 
+export const ADMIN_USERS_PAGE_SIZE = 25;
+
+// Query string for GET /api/admin/users. Every field optional; unknown values
+// are rejected (400) rather than silently ignored.
+export const AdminUserListQuerySchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  status: z.enum(["active", "disabled"]).optional(),
+  verified: z.enum(["true", "false"]).optional(),
+  joinedWithinDays: z.enum(["7", "30"]).optional(),
+  sort: z.enum(["newest", "lastActive"]).default("newest"),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+});
+
+export type AdminUserListQuery = z.infer<typeof AdminUserListQuerySchema>;
+
+export const ObjectIdSchema = z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid id");
+
 // ── Categories ────────────────────────────────────────────────────────────────
 
 const hexColor = z
