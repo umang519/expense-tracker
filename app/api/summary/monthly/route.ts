@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getUserFromRequest } from "@/lib/auth";
+import { getActiveUserFromRequest } from "@/lib/session";
 import { getMonthlySummary } from "@/lib/data/summary";
 
 export async function GET(req: NextRequest) {
-  const auth = await getUserFromRequest(req);
+  const auth = await getActiveUserFromRequest(req);
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { searchParams } = new URL(req.url);

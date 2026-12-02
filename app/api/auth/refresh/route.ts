@@ -53,8 +53,10 @@ export async function POST(req: NextRequest) {
     return response;
   }
 
-  const user = await User.findById(existing.userId).select("email role");
-  if (!user) {
+  const user = await User.findById(existing.userId).select("email role disabledAt");
+  // Disable already deletes refresh tokens; this guards a token created in
+  // the gap between the two writes.
+  if (!user || user.disabledAt) {
     await RefreshToken.deleteOne({ _id: existing._id });
     const response = NextResponse.json({ error: "User not found" }, { status: 401 });
     clearCookies(response);

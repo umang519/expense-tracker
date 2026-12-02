@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
-import { getUserFromRequest, COOKIE_NAME, REFRESH_COOKIE_NAME } from "@/lib/auth";
+import { COOKIE_NAME, REFRESH_COOKIE_NAME } from "@/lib/auth";
+import { getActiveUserFromRequest } from "@/lib/session";
 import { UpdateProfileSchema } from "@/lib/validation";
 import { avatarFolder, deleteCloudinaryAsset } from "@/lib/cloudinary";
 import User from "@/models/User";
@@ -13,7 +14,7 @@ import PushSubscription from "@/models/PushSubscription";
 import RefreshToken from "@/models/RefreshToken";
 
 export async function GET(req: NextRequest) {
-  const auth = await getUserFromRequest(req);
+  const auth = await getActiveUserFromRequest(req);
   if (!auth) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
@@ -37,7 +38,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function PATCH(req: NextRequest) {
-  const auth = await getUserFromRequest(req);
+  const auth = await getActiveUserFromRequest(req);
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await req.json();
@@ -90,7 +91,7 @@ export async function PATCH(req: NextRequest) {
 }
 
 export async function DELETE(req: NextRequest) {
-  const auth = await getUserFromRequest(req);
+  const auth = await getActiveUserFromRequest(req);
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   await connectDB();

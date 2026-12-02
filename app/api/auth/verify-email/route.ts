@@ -11,6 +11,7 @@ import {
   hashRefreshToken,
 } from "@/lib/auth";
 import { resolveRole } from "@/lib/adminAccess";
+import { ACCOUNT_DISABLED_MESSAGE } from "@/lib/accountStatus";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import User from "@/models/User";
 import RefreshToken from "@/models/RefreshToken";
@@ -67,6 +68,15 @@ export async function POST(req: NextRequest) {
     lastLoginAt: new Date(),
     $unset: { verifyOtp: 1, verifyOtpExpiresAt: 1 },
   });
+
+  // The email is verified either way; a disabled account just doesn't get a
+  // session out of it.
+  if (user.disabledAt) {
+    return NextResponse.json(
+      { error: ACCOUNT_DISABLED_MESSAGE, code: "ACCOUNT_DISABLED" },
+      { status: 403 }
+    );
+  }
 
   const role = await resolveRole(user);
   const token = await signJWT({ sub: user._id.toString(), email: user.email, role });

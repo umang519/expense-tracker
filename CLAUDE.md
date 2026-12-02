@@ -84,7 +84,11 @@ Expenses are the single source of truth.
 ## API conventions
 
 - Route handlers return JSON with proper status codes (`200/201/400/401/404/500`).
-- Auth check first in every protected handler: resolve user → `401` if missing.
+- Auth check first in every protected handler: resolve user → `401` if missing. Use
+  `getActiveUserFromRequest()` from `lib/session.ts` (not `lib/auth.ts`'s `getUserFromRequest`),
+  so admin-disabled or deleted accounts are rejected immediately. Admin routes use
+  `requireAdmin()` (`lib/adminGuard.ts`); admin actions use `adminUserActionRoute()`
+  (`lib/adminActionRoute.ts`), which also enforces the 15-min password re-check.
 - List endpoints accept query params (`?month=YYYY-MM`, `?year=YYYY`) and filter by them.
 - Keep request/response shapes typed; reuse Zod-inferred types.
 

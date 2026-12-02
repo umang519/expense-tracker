@@ -1,18 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import {
-  getUserFromRequest,
   verifyPassword,
   hashPassword,
   hashRefreshToken,
   REFRESH_COOKIE_NAME,
 } from "@/lib/auth";
+import { getActiveUserFromRequest } from "@/lib/session";
 import { ChangePasswordSchema } from "@/lib/validation";
 import User from "@/models/User";
 import RefreshToken from "@/models/RefreshToken";
 
 export async function POST(req: NextRequest) {
-  const auth = await getUserFromRequest(req);
+  const auth = await getActiveUserFromRequest(req);
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const body = await req.json();

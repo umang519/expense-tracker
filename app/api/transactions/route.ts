@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
-import { getUserFromRequest } from "@/lib/auth";
+import { getActiveUserFromRequest } from "@/lib/session";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { TransactionCreateSchema } from "@/lib/validation";
 import { revalidateSummaryCache } from "@/lib/data/summary";
 import Transaction from "@/models/Transaction";
 
 export async function GET(req: NextRequest) {
-  const auth = await getUserFromRequest(req);
+  const auth = await getActiveUserFromRequest(req);
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { searchParams } = new URL(req.url);
@@ -27,7 +27,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await getUserFromRequest(req);
+  const auth = await getActiveUserFromRequest(req);
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const allowed = await checkRateLimit("transactions", auth.userId, 100, 60 * 60);

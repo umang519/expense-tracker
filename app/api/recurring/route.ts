@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
-import { getUserFromRequest } from "@/lib/auth";
+import { getActiveUserFromRequest } from "@/lib/session";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { RecurringExpenseCreateSchema } from "@/lib/validation";
 import RecurringExpense from "@/models/RecurringExpense";
@@ -8,7 +8,7 @@ import Category from "@/models/Category";
 import { Types } from "mongoose";
 
 export async function GET(req: NextRequest) {
-  const auth = await getUserFromRequest(req);
+  const auth = await getActiveUserFromRequest(req);
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   await connectDB();
@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  const auth = await getUserFromRequest(req);
+  const auth = await getActiveUserFromRequest(req);
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const allowed = await checkRateLimit("recurring", auth.userId, 30, 60 * 60);

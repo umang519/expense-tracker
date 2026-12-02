@@ -13,6 +13,7 @@ import {
 import { LoginSchema } from "@/lib/validation";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { recordLogin, resolveRole } from "@/lib/adminAccess";
+import { ACCOUNT_DISABLED_MESSAGE } from "@/lib/accountStatus";
 import User from "@/models/User";
 import RefreshToken from "@/models/RefreshToken";
 
@@ -51,6 +52,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(
       { error: "Invalid email or password" },
       { status: 401 }
+    );
+  }
+
+  // Checked only AFTER the password matches, so the disabled state is never
+  // revealed to someone guessing at an email address.
+  if (user.disabledAt) {
+    return NextResponse.json(
+      { error: ACCOUNT_DISABLED_MESSAGE, code: "ACCOUNT_DISABLED" },
+      { status: 403 }
     );
   }
 

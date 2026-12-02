@@ -34,7 +34,11 @@ export const AdminUserListQuerySchema = z.object({
 
 export type AdminUserListQuery = z.infer<typeof AdminUserListQuerySchema>;
 
-export const ObjectIdSchema = z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid id");
+export const AdminDisableUserSchema = z.object({
+  reason: z.string().trim().min(5, "Give a reason of at least 5 characters").max(500),
+});
+
+export const ObjectIdSchema =z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid id");
 
 // ── Categories ────────────────────────────────────────────────────────────────
 

@@ -1,0 +1,125 @@
+import * as Sentry from "@sentry/nextjs";
+import { Types } from "mongoose";
+import { connectDB } from "@/lib/db";
+import { writeAuditEntry } from "@/lib/data/adminAudit";
+import { accountDisabledEmail, sendEmail } from "@/lib/email";
+import { issueVerificationCode, isVerifyOtpOnCooldown } from "@/lib/verificationCode";
+import User, { type IUser } from "@/models/User";
+import RefreshToken from "@/models/RefreshToken";
+
+// Business rules for admin actions on accounts (docs/ADMIN_USERS_PLAN.md
+// phase 3). Route handlers only parse input and map AdminActionError to a
+// response. Every successful action writes exactly one audit row, BEFORE
+// returning, so nothing happens without a record.
+
+export class AdminActionError extends Error {
+  constructor(public readonly status: 400 | 404 | 409 | 429 | 502, message: string) {
+    super(message);
+    this.name = "AdminActionError";
+  }
+}
+
+export interface AdminActionInput {
+  adminId: string;
+  targetUserId: string;
+}
+
+export interface AdminActionResult {
+  message: string;
+}
+
+/**
+ * Loads the target and enforces who may be acted on: not yourself, and not
+ * another admin (admin rights come only from ADMIN_EMAILS — docs plan).
+ */
+async function loadActionableTarget({ adminId, targetUserId }: AdminActionInput): Promise<IUser> {
+  if (adminId === targetUserId) {
+    throw new AdminActionError(400, "You can't perform this action on your own account");
+  }
+  await connectDB();
+  const target = await User.findById(targetUserId);
+  if (!target) throw new AdminActionError(404, "User not found");
+  if (target.role === "admin") {
+    throw new AdminActionError(400, "Admin accounts can't be changed here. Remove them from ADMIN_EMAILS instead.");
+  }
+  return target;
+}
+
+async function revokeAllSessions(userId: Types.ObjectId): Promise<number> {
+  const { deletedCount } = await RefreshToken.deleteMany({ userId });
+  return deletedCount;
+}
+
+export async function disableUser(input: AdminActionInput, reason: string): Promise<AdminActionResult> {
+  const target = await loadActionableTarget(input);
+
+  // Conditional update: of two concurrent requests only one matches, so the
+  // audit log can't record the same disable twice.
+  const { modifiedCount } = await User.updateOne(
+    { _id: target._id, disabledAt: null },
+    { disabledAt: new Date(), disabledReason: reason }
+  );
+  if (modifiedCount === 0) throw new AdminActionError(409, "This account is already disabled");
+  await revokeAllSessions(target._id);
+  await writeAuditEntry({ ...input, action: "disable_user", reason });
+
+  // Best effort: the account is disabled even if the mail server is down.
+  try {
+    const { html, text } = accountDisabledEmail(reason);
+    await sendEmail({ to: target.email, subject: "Your Outlay account has been disabled", html, text });
+  } catch (err) {
+    Sentry.captureException(err, { tags: { area: "admin", action: "disable_user_email" } });
+    return { message: "Account disabled. The notification email could not be sent." };
+  }
+  return { message: "Account disabled and the user was emailed." };
+}
+
+export async function enableUser(input: AdminActionInput): Promise<AdminActionResult> {
+  const target = await loadActionableTarget(input);
+
+  const { modifiedCount } = await User.updateOne(
+    { _id: target._id, disabledAt: { $ne: null } },
+    { $unset: { disabledAt: 1, disabledReason: 1 } }
+  );
+  if (modifiedCount === 0) throw new AdminActionError(409, "This account is not disabled");
+  await writeAuditEntry({ ...input, action: "enable_user" });
+  return { message: "Account re-enabled. The user can sign in again." };
+}
+
+export async function revokeUserSessions(input: AdminActionInput): Promise<AdminActionResult> {
+  const target = await loadActionableTarget(input);
+  const count = await revokeAllSessions(target._id);
+  await writeAuditEntry({ ...input, action: "revoke_sessions", reason: `${count} session(s) revoked` });
+  return {
+    message: `Signed out of ${count} remembered session(s). An open tab stays signed in for up to 1 day unless the account is also disabled.`,
+  };
+}
+
+export async function markEmailVerified(input: AdminActionInput): Promise<AdminActionResult> {
+  const target = await loadActionableTarget(input);
+
+  const { modifiedCount } = await User.updateOne(
+    { _id: target._id, isEmailVerified: false },
+    { isEmailVerified: true, $unset: { verifyOtp: 1, verifyOtpExpiresAt: 1 } }
+  );
+  if (modifiedCount === 0) throw new AdminActionError(409, "Email is already verified");
+  await writeAuditEntry({ ...input, action: "mark_email_verified" });
+  return { message: "Email marked as verified." };
+}
+
+export async function resendVerification(input: AdminActionInput): Promise<AdminActionResult> {
+  const target = await loadActionableTarget(input);
+  if (target.isEmailVerified) throw new AdminActionError(409, "Email is already verified");
+  if (isVerifyOtpOnCooldown(target.verifyOtpExpiresAt)) {
+    throw new AdminActionError(429, "A code was sent less than a minute ago. Try again shortly.");
+  }
+
+  try {
+    await issueVerificationCode(target._id, target.email, "Here is a new verification code for your Outlay account.");
+  } catch (err) {
+    Sentry.captureException(err, { tags: { area: "admin", action: "resend_verification" } });
+    throw new AdminActionError(502, "The email could not be sent. Check the mail settings and try again.");
+  }
+  await writeAuditEntry({ ...input, action: "resend_verification" });
+  return { message: "A new verification code was emailed to the user." };
+}

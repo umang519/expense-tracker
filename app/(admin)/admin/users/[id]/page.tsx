@@ -4,9 +4,15 @@ import { getUserDetail, type AdminUserDetail } from "@/lib/data/adminUsers";
 import { ObjectIdSchema } from "@/lib/validation";
 import { formatAdminDate, formatAdminDateTime } from "@/lib/adminFormat";
 import UserStatusBadges from "@/components/admin/UserStatusBadges";
+import UserActionsPanel from "@/components/admin/UserActionsPanel";
 
 const AUDIT_ACTION_LABELS: Record<string, string> = {
   admin_reauth: "Admin confirmed password",
+  disable_user: "Account disabled",
+  enable_user: "Account re-enabled",
+  revoke_sessions: "Signed out everywhere",
+  mark_email_verified: "Email marked verified",
+  resend_verification: "Verification code resent",
 };
 
 // Auth is enforced by app/(admin)/layout.tsx and proxy.ts.
@@ -29,6 +35,19 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
         </div>
         <UserStatusBadges user={user} />
       </header>
+
+      {user.role === "admin" ? (
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          Admin accounts can&apos;t be changed here. Admin access is controlled by the ADMIN_EMAILS setting.
+        </p>
+      ) : (
+        <UserActionsPanel
+          userId={user.id}
+          isDisabled={Boolean(user.disabledAt)}
+          isEmailVerified={user.isEmailVerified}
+          activeSessions={user.usage.activeSessions}
+        />
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <ProfileCard user={user} />

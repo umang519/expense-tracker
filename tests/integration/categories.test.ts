@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { Types } from "mongoose";
-import { clearTestDb, startTestDb, stopTestDb } from "./dbHelper";
+import { clearTestDb, startTestDb, stopTestDb, createTestUser } from "./dbHelper";
 
 // unstable_cache is a passthrough here; revalidateTag is a spy so we can assert
 // that category edits expire the per-user summary cache.
@@ -40,6 +40,7 @@ afterAll(async () => {
 beforeEach(async () => {
   revalidateTag.mockClear();
   cookie = `token=${await signJWT({ sub: userId, email: "u@test.dev", role: "user" }, 3600)}`;
+  await createTestUser(userId);
 });
 
 afterEach(async () => {

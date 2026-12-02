@@ -17,6 +17,14 @@ export async function stopTestDb(): Promise<void> {
   mongod = null;
 }
 
+// Protected API routes require the JWT's user to exist and not be disabled
+// (lib/session.ts), so suites that sign tokens for a generated id must create
+// the matching account. Imported lazily for the same MONGODB_URI reason above.
+export async function createTestUser(userId: string, email = `${userId}@test.dev`): Promise<void> {
+  const User = (await import("@/models/User")).default;
+  await User.create({ _id: userId, email, passwordHash: "x", isEmailVerified: true });
+}
+
 export async function clearTestDb(): Promise<void> {
   const { connections } = mongoose;
   for (const conn of connections) {
