@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/db";
 import { writeAuditEntry } from "@/lib/data/adminAudit";
 import { accountDisabledEmail, sendEmail } from "@/lib/email";
 import { issueVerificationCode, isVerifyOtpOnCooldown } from "@/lib/verificationCode";
+import { deleteAccount, maskEmail } from "@/lib/services/deleteAccount";
 import User, { type IUser } from "@/models/User";
 import RefreshToken from "@/models/RefreshToken";
 
@@ -129,6 +130,24 @@ export async function markEmailVerified(input: AdminActionInput): Promise<AdminA
     await writeAuditEntry({ ...input, action: "mark_email_verified" }, session);
   });
   return { message: "Email marked as verified." };
+}
+
+/**
+ * Permanently deletes a non-admin account and all its data. The admin must
+ * type the user's email as confirmation (guards against deleting the wrong
+ * account from a stale tab). The audit row keeps only a masked email.
+ */
+export async function deleteUserByAdmin(input: AdminActionInput, confirmEmail: string): Promise<AdminActionResult> {
+  const target = await loadActionableTarget(input);
+  if (confirmEmail.trim().toLowerCase() !== target.email) {
+    throw new AdminActionError(400, "The email you typed doesn't match this account");
+  }
+
+  const deleted = await deleteAccount(input.targetUserId, {
+    audit: { ...input, action: "delete_user", reason: `Deleted ${maskEmail(target.email)}` },
+  });
+  if (!deleted) throw new AdminActionError(404, "User not found");
+  return { message: "Account and all its data were permanently deleted." };
 }
 
 // Not transactional: sending an email can't be rolled back. The audit row is

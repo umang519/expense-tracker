@@ -70,6 +70,11 @@ Expenses are the single source of truth.
 - **Category** (per user): `userId`, `name`, `color`, `sortOrder`, `isArchived`. Seed 4 defaults on signup: Food, Travel, Investments, Extras.
 - **Expense** (one doc per expense, NOT per day): `userId`, `date`, `categoryId`, `amount` (>0), `note?`. Index `{ userId: 1, date: -1 }`.
 - **Transaction** (major one-offs): `userId`, `date`, `amount`, `type: "Dr" | "Cr"`, `description`.
+- **AdminAuditLog**: append-only record of admin/system actions on accounts (never edited or
+  deleted by the app). Action list in `lib/adminAuditActions.ts`.
+- **Deleting an account** always goes through `deleteAccount()` (`lib/services/deleteAccount.ts`),
+  which deletes everything in one transaction. Any new per-user collection must be added to its
+  `OWNED_COLLECTIONS`. Admin features: see `docs/ADMIN_USERS_PLAN.md`.
 
 ## Non-negotiable rules
 

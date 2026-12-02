@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { useAdminAction } from "./useAdminAction";
 import PasswordPrompt from "./PasswordPrompt";
+import DeleteUserSection from "./DeleteUserSection";
 
 interface Props {
   userId: string;
+  email: string;
   isDisabled: boolean;
   isEmailVerified: boolean;
   activeSessions: number;
@@ -14,7 +16,7 @@ interface Props {
 const buttonClass =
   "rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50";
 
-export default function UserActionsPanel({ userId, isDisabled, isEmailVerified, activeSessions }: Props) {
+export default function UserActionsPanel({ userId, email, isDisabled, isEmailVerified, activeSessions }: Props) {
   const { state, execute, confirmPassword, cancelPassword } = useAdminAction();
   const [showDisableForm, setShowDisableForm] = useState(false);
   const base = `/api/admin/users/${userId}`;
@@ -64,6 +66,11 @@ export default function UserActionsPanel({ userId, isDisabled, isEmailVerified, 
         <DisableForm busy={state.busy} onCancel={() => setShowDisableForm(false)}
           onSubmit={(reason) => { setShowDisableForm(false); void execute({ path: `${base}/disable`, body: { reason } }); }} />
       )}
+
+      <div className="mt-6 pt-4 border-t border-gray-100 dark:border-gray-800">
+        <DeleteUserSection email={email} busy={state.busy}
+          onDelete={(confirmEmail) => void execute({ path: base, method: "DELETE", body: { confirmEmail }, redirectTo: "/admin/users" })} />
+      </div>
 
       {state.needsPassword && (
         <PasswordPrompt busy={state.busy} error={state.error} onSubmit={confirmPassword} onCancel={cancelPassword} />

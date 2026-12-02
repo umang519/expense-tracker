@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/adminGuard";
+import { adminUserActionRoute } from "@/lib/adminActionRoute";
 import { getUserDetail } from "@/lib/data/adminUsers";
-import { ObjectIdSchema } from "@/lib/validation";
+import { deleteUserByAdmin } from "@/lib/services/adminUserActions";
+import { AdminDeleteUserSchema, ObjectIdSchema } from "@/lib/validation";
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const guard = await requireAdmin(req);
@@ -16,3 +18,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (!user) return NextResponse.json({ error: "User not found" }, { status: 404 });
   return NextResponse.json(user);
 }
+
+export const DELETE = adminUserActionRoute(
+  (input, body) => deleteUserByAdmin(input, body.confirmEmail),
+  AdminDeleteUserSchema
+);

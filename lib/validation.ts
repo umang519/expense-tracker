@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ADMIN_AUDIT_ACTIONS } from "@/lib/adminAuditActions";
 
 export const RegisterSchema = z.object({
   email: z.string().email("Invalid email address"),
@@ -38,7 +39,16 @@ export const AdminDisableUserSchema = z.object({
   reason: z.string().trim().min(5, "Give a reason of at least 5 characters").max(500),
 });
 
-export const ObjectIdSchema =z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid id");
+export const AdminAuditQuerySchema = z.object({
+  action: z.enum(ADMIN_AUDIT_ACTIONS).optional(),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+});
+
+export const AdminDeleteUserSchema = z.object({
+  confirmEmail: z.string().trim().min(1, "Type the user's email to confirm").max(254),
+});
+
+export const ObjectIdSchema = z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid id");
 
 // ── Categories ────────────────────────────────────────────────────────────────
 

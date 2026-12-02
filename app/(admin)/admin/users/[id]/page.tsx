@@ -5,15 +5,9 @@ import { ObjectIdSchema } from "@/lib/validation";
 import { formatAdminDate, formatAdminDateTime } from "@/lib/adminFormat";
 import UserStatusBadges from "@/components/admin/UserStatusBadges";
 import UserActionsPanel from "@/components/admin/UserActionsPanel";
+import { ADMIN_AUDIT_ACTION_LABELS } from "@/lib/adminAuditActions";
 
-const AUDIT_ACTION_LABELS: Record<string, string> = {
-  admin_reauth: "Admin confirmed password",
-  disable_user: "Account disabled",
-  enable_user: "Account re-enabled",
-  revoke_sessions: "Signed out everywhere",
-  mark_email_verified: "Email marked verified",
-  resend_verification: "Verification code resent",
-};
+const AUDIT_ACTION_LABELS: Record<string, string> = ADMIN_AUDIT_ACTION_LABELS;
 
 // Auth is enforced by app/(admin)/layout.tsx and proxy.ts.
 export default async function AdminUserDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -43,6 +37,7 @@ export default async function AdminUserDetailPage({ params }: { params: Promise<
       ) : (
         <UserActionsPanel
           userId={user.id}
+          email={user.email}
           isDisabled={Boolean(user.disabledAt)}
           isEmailVerified={user.isEmailVerified}
           activeSessions={user.usage.activeSessions}

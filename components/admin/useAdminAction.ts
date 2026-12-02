@@ -8,6 +8,9 @@ const REAUTH_REQUIRED_CODE = "REAUTH_REQUIRED";
 interface PendingAction {
   path: string;
   body?: unknown;
+  method?: "POST" | "DELETE";
+  /** Navigate here on success instead of refreshing (e.g. after a delete). */
+  redirectTo?: string;
 }
 
 export interface AdminActionState {
@@ -28,10 +31,10 @@ const NETWORK_ERROR: ActionResponse = {
 };
 
 /** Never throws: a network failure comes back as `res: null` with an error message. */
-async function postJson(path: string, body?: unknown): Promise<ActionResponse> {
+async function sendJson(path: string, body?: unknown, method: "POST" | "DELETE" = "POST"): Promise<ActionResponse> {
   try {
     const res = await fetch(path, {
-      method: "POST",
+      method,
       headers: { "content-type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
@@ -55,7 +58,7 @@ export function useAdminAction() {
   const execute = useCallback(
     async (action: PendingAction) => {
       setState({ busy: true, message: null, error: null, needsPassword: false });
-      const { res, data } = await postJson(action.path, action.body);
+      const { res, data } = await sendJson(action.path, action.body, action.method);
 
       if (res?.status === 403 && data.code === REAUTH_REQUIRED_CODE) {
         pending.current = action;
@@ -67,6 +70,7 @@ export function useAdminAction() {
         return;
       }
       setState({ busy: false, message: data.message ?? "Done.", error: null, needsPassword: false });
+      if (action.redirectTo) router.push(action.redirectTo);
       router.refresh();
     },
     [router]
@@ -75,7 +79,7 @@ export function useAdminAction() {
   const confirmPassword = useCallback(
     async (password: string) => {
       setState((s) => ({ ...s, busy: true, error: null }));
-      const { res, data } = await postJson("/api/admin/reauth", { password });
+      const { res, data } = await sendJson("/api/admin/reauth", { password });
       if (!res?.ok) {
         setState((s) => ({ ...s, busy: false, error: data.error ?? "Password check failed" }));
         return;

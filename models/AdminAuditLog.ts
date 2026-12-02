@@ -1,18 +1,11 @@
 import mongoose, { Schema, Document, Model, Types } from "mongoose";
 
+import { ADMIN_AUDIT_ACTIONS, type AdminAuditAction } from "@/lib/adminAuditActions";
+
 // Append-only record of every admin (or system) action against an account.
 // The app never updates or deletes rows; keep it that way so the log stays
-// trustworthy. Actions are added here as each phase of
-// docs/ADMIN_USERS_PLAN.md introduces them.
-export const ADMIN_AUDIT_ACTIONS = [
-  "admin_reauth",
-  "disable_user",
-  "enable_user",
-  "revoke_sessions",
-  "mark_email_verified",
-  "resend_verification",
-] as const;
-export type AdminAuditAction = (typeof ADMIN_AUDIT_ACTIONS)[number];
+// trustworthy. The action list lives in lib/adminAuditActions.ts.
+export { ADMIN_AUDIT_ACTIONS, type AdminAuditAction };
 
 export interface IAdminAuditLog extends Document {
   /** null = the system (e.g. scheduled cleanup), not a person. */

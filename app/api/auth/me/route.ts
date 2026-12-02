@@ -4,14 +4,8 @@ import { COOKIE_NAME, REFRESH_COOKIE_NAME } from "@/lib/auth";
 import { getActiveUserFromRequest } from "@/lib/session";
 import { UpdateProfileSchema } from "@/lib/validation";
 import { avatarFolder, deleteCloudinaryAsset } from "@/lib/cloudinary";
+import { deleteAccount } from "@/lib/services/deleteAccount";
 import User from "@/models/User";
-import Category from "@/models/Category";
-import Expense from "@/models/Expense";
-import Transaction from "@/models/Transaction";
-import Budget from "@/models/Budget";
-import RecurringExpense from "@/models/RecurringExpense";
-import PushSubscription from "@/models/PushSubscription";
-import RefreshToken from "@/models/RefreshToken";
 
 export async function GET(req: NextRequest) {
   const auth = await getActiveUserFromRequest(req);
@@ -94,23 +88,7 @@ export async function DELETE(req: NextRequest) {
   const auth = await getActiveUserFromRequest(req);
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  await connectDB();
-
-  const userId = auth.userId;
-  const existingUser = await User.findById(userId).select("avatarPublicId");
-  await Promise.all([
-    Expense.deleteMany({ userId }),
-    Category.deleteMany({ userId }),
-    Transaction.deleteMany({ userId }),
-    Budget.deleteMany({ userId }),
-    RecurringExpense.deleteMany({ userId }),
-    PushSubscription.deleteMany({ userId }),
-    RefreshToken.deleteMany({ userId }),
-  ]);
-  await User.findByIdAndDelete(userId);
-  if (existingUser?.avatarPublicId) {
-    await deleteCloudinaryAsset(existingUser.avatarPublicId);
-  }
+  await deleteAccount(auth.userId);
 
   const response = NextResponse.json({ ok: true });
   response.cookies.set(COOKIE_NAME, "", {

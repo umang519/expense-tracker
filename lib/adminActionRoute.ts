@@ -15,7 +15,8 @@ const ACTION_WINDOW_SECONDS = 15 * 60;
 type RouteContext = { params: Promise<{ id: string }> };
 
 /**
- * Builds the POST handler for one admin action on /api/admin/users/[id]/*.
+ * Builds the route handler (POST, or DELETE for account deletion) for one
+ * admin action on /api/admin/users/[id](/*).
  * Every action gets the same pipeline, in this order:
  * admin + recent password check → rate limit → id + body validation →
  * service call → AdminActionError mapped to its status (anything else is a
@@ -25,7 +26,7 @@ export function adminUserActionRoute<TBody>(
   run: (input: AdminActionInput, body: TBody) => Promise<AdminActionResult>,
   bodySchema?: ZodType<TBody>
 ) {
-  return async function POST(req: NextRequest, { params }: RouteContext) {
+  return async function adminActionHandler(req: NextRequest, { params }: RouteContext) {
     const guard = await requireAdmin(req, { recentAuth: true });
     if (!guard.ok) return guard.response;
     const { adminId } = guard.admin;
