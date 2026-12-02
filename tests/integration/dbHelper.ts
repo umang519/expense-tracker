@@ -1,13 +1,15 @@
-import { MongoMemoryServer } from "mongodb-memory-server";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 import mongoose from "mongoose";
 
-let mongod: MongoMemoryServer | null = null;
+let mongod: MongoMemoryReplSet | null = null;
 
 // lib/db.ts reads MONGODB_URI at module-load time, so callers must set this
 // (via startTestDb, before dynamically importing anything under lib/) rather
 // than connecting to a real Atlas cluster.
+// A single-node replica set (not a standalone server) because admin actions
+// use transactions, which MongoDB only supports on replica sets — same as Atlas.
 export async function startTestDb(): Promise<void> {
-  mongod = await MongoMemoryServer.create();
+  mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
   process.env.MONGODB_URI = mongod.getUri();
 }
 

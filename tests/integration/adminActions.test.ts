@@ -177,6 +177,37 @@ describe("disable / enable", () => {
   });
 });
 
+describe("state change and audit row are all-or-nothing", () => {
+  // Reproduces the bug where the audit write failed AFTER the account was
+  // changed, leaving a disabled account with no record of who did it.
+  it("disable: an audit failure leaves the account active with sessions intact", async () => {
+    const admin = await makeAdmin();
+    const { user, id } = await makeUser();
+    await addSession(user._id);
+    const spy = vi.spyOn(AdminAuditLog, "create").mockRejectedValueOnce(new Error("audit write failed"));
+
+    await expect(act("disable", id, admin.cookie, { reason: "spam account" })).rejects.toThrow("audit write failed");
+    spy.mockRestore();
+
+    expect((await User.findById(id).lean())?.disabledAt).toBeUndefined();
+    expect(await RefreshToken.countDocuments({ userId: user._id })).toBe(1);
+    expect(sendEmail).not.toHaveBeenCalled();
+    // And the retry works instead of answering 409.
+    expect((await act("disable", id, admin.cookie, { reason: "spam account" })).status).toBe(200);
+  });
+
+  it("enable: an audit failure leaves the account disabled", async () => {
+    const admin = await makeAdmin();
+    const { id } = await makeUser({ disabledAt: new Date(), disabledReason: "old" });
+    const spy = vi.spyOn(AdminAuditLog, "create").mockRejectedValueOnce(new Error("audit write failed"));
+
+    await expect(act("enable", id, admin.cookie)).rejects.toThrow("audit write failed");
+    spy.mockRestore();
+
+    expect((await User.findById(id).lean())?.disabledAt).toBeInstanceOf(Date);
+  });
+});
+
 describe("a disabled account is locked out everywhere", () => {
   async function disabledUser() {
     const { user, id } = await makeUser({ disabledAt: new Date() });

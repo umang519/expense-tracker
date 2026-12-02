@@ -17,14 +17,29 @@ export interface AdminActionState {
   needsPassword: boolean;
 }
 
-async function postJson(path: string, body?: unknown) {
-  const res = await fetch(path, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const data = (await res.json().catch(() => ({}))) as { message?: string; error?: string; code?: string };
-  return { res, data };
+interface ActionResponse {
+  res: Response | null;
+  data: { message?: string; error?: string; code?: string };
+}
+
+const NETWORK_ERROR: ActionResponse = {
+  res: null,
+  data: { error: "Network error. Check your connection and try again." },
+};
+
+/** Never throws: a network failure comes back as `res: null` with an error message. */
+async function postJson(path: string, body?: unknown): Promise<ActionResponse> {
+  try {
+    const res = await fetch(path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const data = (await res.json().catch(() => ({}))) as ActionResponse["data"];
+    return { res, data };
+  } catch {
+    return NETWORK_ERROR;
+  }
 }
 
 /**
@@ -40,10 +55,7 @@ export function useAdminAction() {
   const execute = useCallback(
     async (action: PendingAction) => {
       setState({ busy: true, message: null, error: null, needsPassword: false });
-      const { res, data } = await postJson(action.path, action.body).catch(() => ({
-        res: null,
-        data: { error: "Network error. Check your connection and try again." },
-      }));
+      const { res, data } = await postJson(action.path, action.body);
 
       if (res?.status === 403 && data.code === REAUTH_REQUIRED_CODE) {
         pending.current = action;
@@ -63,10 +75,7 @@ export function useAdminAction() {
   const confirmPassword = useCallback(
     async (password: string) => {
       setState((s) => ({ ...s, busy: true, error: null }));
-      const { res, data } = await postJson("/api/admin/reauth", { password }).catch(() => ({
-        res: null,
-        data: { error: "Network error. Check your connection and try again." },
-      }));
+      const { res, data } = await postJson("/api/admin/reauth", { password });
       if (!res?.ok) {
         setState((s) => ({ ...s, busy: false, error: data.error ?? "Password check failed" }));
         return;
