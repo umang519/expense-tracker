@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import { useQuery } from "@tanstack/react-query";
 import { formatAmount } from "@/lib/format";
 import { clientFetch } from "@/lib/client-fetch";
+import TruncatedLabel from "./TruncatedLabel";
 
 // Recharts is a large dependency that's only needed once yearly data has
 // loaded; dynamic-importing it keeps it out of the initial JS payload for
@@ -412,10 +413,10 @@ export default function YearlyReport({
                       {data.categories.map((cat) => (
                         <th
                           key={cat.categoryId}
-                          className="text-right py-2 px-2 font-medium whitespace-nowrap"
+                          className="text-center py-2 px-2 font-medium whitespace-nowrap"
                           style={{ color: cat.color }}
                         >
-                          {cat.name}
+                          <TruncatedLabel text={cat.name} />
                         </th>
                       ))}
                       <th className="text-right py-2 px-2 font-semibold text-gray-700 dark:text-gray-300">Total</th>
@@ -437,7 +438,7 @@ export default function YearlyReport({
                               {m.label}
                             </td>
                             {allCatIds.map((id) => (
-                              <td key={id} className="text-right py-2 px-2 text-gray-600 dark:text-gray-400">
+                              <td key={id} className="text-center py-2 px-2 text-gray-600 dark:text-gray-400">
                                 {catLookup.has(id) ? formatAmount(catLookup.get(id)!, currency) : "—"}
                               </td>
                             ))}
@@ -468,7 +469,7 @@ export default function YearlyReport({
                       {data.categories.map((cat) => (
                         <td
                           key={cat.categoryId}
-                          className="text-right py-2 px-2 font-semibold"
+                          className="text-center py-2 px-2 font-semibold"
                           style={{ color: cat.color }}
                         >
                           {formatAmount(cat.total, currency)}
