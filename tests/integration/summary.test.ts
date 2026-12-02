@@ -172,3 +172,62 @@ describe("getYearlySummary / fetchYearlySummary", () => {
     });
   });
 });
+
+describe("fetchMonthlySummary — group roll-up", () => {
+  let foodId: string;
+  let deliveryId: string;
+  let cafesId: string;
+
+  beforeAll(async () => {
+    await clearTestDb();
+
+    const food = await Category.create({ userId, name: "Food", color: "#F97316", sortOrder: 0, icon: "🍔" });
+    const delivery = await Category.create({ userId, name: "Food Delivery", color: "#F97316", sortOrder: 0, parentId: food._id });
+    const cafes = await Category.create({ userId, name: "Cafés", color: "#F97316", sortOrder: 1, parentId: food._id });
+    const travel = await Category.create({ userId, name: "Travel", color: "#3B82F6", sortOrder: 1 });
+    foodId = String(food._id);
+    deliveryId = String(delivery._id);
+    cafesId = String(cafes._id);
+
+    await Expense.create([
+      { userId, date: new Date(Date.UTC(2026, 3, 1)), categoryId: food._id, amount: 100 },
+      { userId, date: new Date(Date.UTC(2026, 3, 2)), categoryId: delivery._id, amount: 300 },
+      { userId, date: new Date(Date.UTC(2026, 3, 3)), categoryId: cafes._id, amount: 200 },
+      { userId, date: new Date(Date.UTC(2026, 3, 4)), categoryId: travel._id, amount: 400 },
+    ]);
+    await Budget.create([
+      { userId, categoryId: food._id, amount: 500 },
+      { userId, categoryId: delivery._id, amount: 250 },
+    ]);
+  });
+
+  it("keeps per-category rows exactly as before (no new fields)", async () => {
+    const result = await summary.fetchMonthlySummary(userId, "2026-04");
+    expect(result.categories).toHaveLength(4);
+    for (const row of result.categories) {
+      expect(Object.keys(row).sort()).toEqual(["budget", "categoryId", "color", "name", "percentage", "total"]);
+    }
+  });
+
+  it("rolls subcategory spend up into its group and checks the group budget against it", async () => {
+    const result = await summary.fetchMonthlySummary(userId, "2026-04");
+    expect(result.groups.map((g) => g.name)).toEqual(["Food", "Travel"]);
+
+    const food = result.groups[0];
+    expect(food).toMatchObject({ categoryId: foodId, total: 600, directTotal: 100, percentage: 60, icon: "🍔" });
+    expect(food.budget).toMatchObject({ amount: 500 });
+    expect(food.children.map((c) => [c.categoryId, c.total])).toEqual([
+      [deliveryId, 300],
+      [cafesId, 200],
+    ]);
+    expect(food.children[0].budget).toMatchObject({ amount: 250 });
+    expect(result.groups[1]).toMatchObject({ total: 400, directTotal: 400, children: [] });
+  });
+
+  it("still shows a group that only has subcategory spend", async () => {
+    await Expense.deleteMany({ userId, categoryId: foodId });
+    const result = await summary.fetchMonthlySummary(userId, "2026-04");
+    const food = result.groups.find((g) => g.categoryId === foodId)!;
+    expect(food).toMatchObject({ name: "Food", total: 500, directTotal: 0 });
+  });
+});

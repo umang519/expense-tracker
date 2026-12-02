@@ -20,4 +20,11 @@ export interface Category {
   color: string;
   sortOrder: number;
   isArchived: boolean;
+  // Optional so responses cached before subcategories existed (service worker,
+  // offline) still type-check — missing means top-level / no icon.
+  parentId?: string | null;
+  icon?: string | null;
+  // Expenses logged on this exact category in the recent window (not
+  // including its subcategories). Drives "most used first" ordering.
+  usageCount?: number;
 }

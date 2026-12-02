@@ -21,10 +21,18 @@ const hexColor = z
   .string()
   .regex(/^#[0-9a-fA-F]{6}$/, "Must be a valid hex color (e.g. #F97316)");
 
+const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid category id");
+
+// Short emoji/symbol only — rendered as text, never as HTML.
+const categoryIcon = z.string().trim().max(8).nullable();
+
 export const CategoryCreateSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(50),
   color: hexColor,
   sortOrder: z.number().int().optional(),
+  // Present = create a subcategory under this (same-user, top-level) group.
+  parentId: objectId.nullable().optional(),
+  icon: categoryIcon.optional(),
 });
 
 export const CategoryUpdateSchema = z.object({
@@ -32,6 +40,9 @@ export const CategoryUpdateSchema = z.object({
   color: hexColor.optional(),
   sortOrder: z.number().int().optional(),
   isArchived: z.boolean().optional(),
+  // null = make it a top-level group; an id = move it under that group.
+  parentId: objectId.nullable().optional(),
+  icon: categoryIcon.optional(),
 });
 
 export type CategoryCreateInput = z.infer<typeof CategoryCreateSchema>;

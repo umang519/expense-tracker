@@ -1,4 +1,7 @@
-const CACHE_VERSION = "v3";
+const CACHE_VERSION = "v5";
+// `next dev` serves /_next/static files under stable (non-hashed) names whose
+// content changes on every edit, so caching them "forever" serves stale CSS/JS.
+const IS_DEV_HOST = ["localhost", "127.0.0.1"].includes(self.location.hostname);
 const STATIC_CACHE = `et-static-${CACHE_VERSION}`;
 const API_CACHE = `et-api-${CACHE_VERSION}`;
 const PAGES_CACHE = `et-pages-${CACHE_VERSION}`;
@@ -38,8 +41,10 @@ self.addEventListener("fetch", (event) => {
   // Only handle same-origin requests
   if (url.origin !== self.location.origin) return;
 
-  // Next.js static chunks have content-hashed filenames — safe to cache forever
+  // Next.js static chunks have content-hashed filenames in production builds —
+  // safe to cache forever. In dev, let them go straight to the network.
   if (url.pathname.startsWith("/_next/static/")) {
+    if (IS_DEV_HOST) return;
     event.respondWith(cacheFirst(request, STATIC_CACHE));
     return;
   }

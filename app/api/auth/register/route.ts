@@ -5,15 +5,16 @@ import { hashPassword } from "@/lib/auth";
 import { RegisterSchema } from "@/lib/validation";
 import { sendEmail, otpEmail } from "@/lib/email";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { ensureCategoryCatalog } from "@/lib/categoryCatalogApply";
 import User from "@/models/User";
 import Category from "@/models/Category";
 
-const DEFAULT_CATEGORIES = [
-  { name: "Food", color: "#F97316", sortOrder: 0 },
-  { name: "Travel", color: "#3B82F6", sortOrder: 1 },
-  { name: "Investments", color: "#10B981", sortOrder: 2 },
-  { name: "Extras", color: "#8B5CF6", sortOrder: 3 },
-];
+async function discardUser(userId: unknown) {
+  await Promise.all([
+    Category.deleteMany({ userId }),
+    User.findByIdAndDelete(userId),
+  ]);
+}
 
 function generateOtp() {
   return String(Math.floor(100000 + crypto.randomInt(900000)));
@@ -61,9 +62,14 @@ export async function POST(req: NextRequest) {
     verifyOtpExpiresAt: expiresAt,
   });
 
-  await Category.insertMany(
-    DEFAULT_CATEGORIES.map((cat) => ({ ...cat, userId: user._id }))
-  );
+  // Seed the full category catalog (lib/categoryCatalog.ts) — same code path
+  // that upgrades existing users, so a partial seed can't leave duplicates.
+  try {
+    await ensureCategoryCatalog(String(user._id));
+  } catch {
+    await discardUser(user._id);
+    return NextResponse.json({ error: "Could not create your account. Please try again." }, { status: 500 });
+  }
 
   try {
     const { html, text } = otpEmail(otp, "Enter this code to verify your email and activate your Outlay account.");
@@ -74,7 +80,7 @@ export async function POST(req: NextRequest) {
       text,
     });
   } catch {
-    await User.findByIdAndDelete(user._id);
+    await discardUser(user._id);
     return NextResponse.json({ error: "Failed to send verification email. Please try again." }, { status: 500 });
   }
 

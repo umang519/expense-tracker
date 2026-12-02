@@ -16,6 +16,9 @@ export interface IUser extends Document {
   verifyOtpExpiresAt?: Date;
   resetOtp?: string;
   resetOtpExpiresAt?: Date;
+  // Missing = 1 (the original 4-category set). See lib/categoryCatalog.ts.
+  categoryCatalogVersion?: number;
+  catalogUpgradeLockedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -56,6 +59,10 @@ const UserSchema = new Schema<IUser>(
     verifyOtpExpiresAt: { type: Date },
     resetOtp: { type: String },
     resetOtpExpiresAt: { type: Date },
+    // Deliberately no default: a default would be applied to existing users
+    // on read and hide the fact that they still need the catalog upgrade.
+    categoryCatalogVersion: { type: Number },
+    catalogUpgradeLockedAt: { type: Date },
   },
   { timestamps: true }
 );

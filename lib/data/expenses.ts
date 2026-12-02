@@ -2,7 +2,7 @@ import { connectDB } from "@/lib/db";
 import Expense from "@/models/Expense";
 import Category from "@/models/Category";
 import type { PopulatedExpense, Category as CategoryDTO } from "@/lib/types";
-import type { Types } from "mongoose";
+import { Types } from "mongoose";
 
 // Shared by the /api/expenses and /api/categories routes and server components
 // that need the same data at render time (dashboard, month page) to avoid a
@@ -43,10 +43,22 @@ export async function getExpensesForMonth(
   }));
 }
 
+// How far back "most used" looks, so ordering follows current habits.
+const USAGE_WINDOW_DAYS = 180;
+
 export async function getCategoriesForUser(userId: string): Promise<CategoryDTO[]> {
   await connectDB();
 
-  const categories = await Category.find({ userId }).sort({ sortOrder: 1, _id: 1 }).lean();
+  const since = new Date(Date.now() - USAGE_WINDOW_DAYS * 24 * 60 * 60 * 1000);
+  const [categories, usage] = await Promise.all([
+    Category.find({ userId }).sort({ sortOrder: 1, _id: 1 }).lean(),
+    // Computed on read (rule 5) — served by the { userId, date } index.
+    Expense.aggregate<{ _id: Types.ObjectId; count: number }>([
+      { $match: { userId: new Types.ObjectId(userId), date: { $gte: since } } },
+      { $group: { _id: "$categoryId", count: { $sum: 1 } } },
+    ]),
+  ]);
+  const usageById = new Map(usage.map((u) => [String(u._id), u.count]));
 
   return categories.map((c) => ({
     _id: String(c._id),
@@ -54,5 +66,8 @@ export async function getCategoriesForUser(userId: string): Promise<CategoryDTO[
     color: c.color,
     sortOrder: c.sortOrder,
     isArchived: c.isArchived,
+    parentId: c.parentId ? String(c.parentId) : null,
+    icon: c.icon ?? null,
+    usageCount: usageById.get(String(c._id)) ?? 0,
   }));
 }

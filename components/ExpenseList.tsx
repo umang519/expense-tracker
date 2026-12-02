@@ -3,6 +3,8 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { PopulatedExpense, Category } from "@/lib/types";
+import { categoryWithChildrenIds } from "@/lib/categoryTree";
+import CategoryOptions from "./CategoryOptions";
 import { formatAmount } from "@/lib/format";
 import { clientFetch } from "@/lib/client-fetch";
 import { dequeue } from "@/lib/offlineQueue";
@@ -162,14 +164,16 @@ export default function ExpenseList({ month, currency = "INR", initialExpenses, 
   const filtered = useMemo(() => {
     let result = expenses;
     if (filterCategoryId) {
-      result = result.filter((e) => e.categoryId._id === filterCategoryId);
+      // A group also matches its subcategories' expenses.
+      const ids = categoryWithChildrenIds(categories, filterCategoryId);
+      result = result.filter((e) => ids.has(e.categoryId._id));
     }
     if (filterNote.trim()) {
       const q = filterNote.trim().toLowerCase();
       result = result.filter((e) => e.note?.toLowerCase().includes(q));
     }
     return result;
-  }, [expenses, filterCategoryId, filterNote]);
+  }, [expenses, categories, filterCategoryId, filterNote]);
 
   const hasFilters = filterCategoryId !== "" || filterNote.trim() !== "";
 
@@ -237,11 +241,7 @@ export default function ExpenseList({ month, currency = "INR", initialExpenses, 
           className="flex-1 min-w-0 text-xs border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1.5 bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-400 focus:outline-none focus:ring-1 focus:ring-violet-400"
         >
           <option value="">All categories</option>
-          {categories.map((c) => (
-            <option key={c._id} value={c._id}>
-              {c.name}
-            </option>
-          ))}
+          <CategoryOptions categories={categories} />
         </select>
 
         <input

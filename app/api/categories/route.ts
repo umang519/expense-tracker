@@ -34,8 +34,22 @@ export async function POST(req: NextRequest) {
 
   await connectDB();
 
-  // Place new category after the last existing one
-  const lastCategory = await Category.findOne({ userId: auth.userId }).sort({
+  const parentId = parsed.data.parentId ?? null;
+  if (parentId) {
+    // The parent must be this user's own, active, top-level group (max depth 2).
+    const parent = await Category.exists({
+      _id: parentId,
+      userId: auth.userId,
+      parentId: null,
+      isArchived: false,
+    });
+    if (!parent) {
+      return NextResponse.json({ error: "Invalid parent category" }, { status: 400 });
+    }
+  }
+
+  // Place new category after the last existing one at the same level
+  const lastCategory = await Category.findOne({ userId: auth.userId, parentId }).sort({
     sortOrder: -1,
   });
   const sortOrder =
@@ -50,6 +64,8 @@ export async function POST(req: NextRequest) {
     color: parsed.data.color,
     sortOrder,
     isArchived: false,
+    ...(parentId ? { parentId } : {}),
+    ...(parsed.data.icon ? { icon: parsed.data.icon } : {}),
   });
 
   return NextResponse.json({ category }, { status: 201 });

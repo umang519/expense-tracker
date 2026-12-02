@@ -5,6 +5,8 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { currencySymbol, formatAmount } from "@/lib/format";
 import { clientFetch } from "@/lib/client-fetch";
 import { getDueDates, parseYmd } from "@/lib/recurring";
+import type { Category as FullCategory } from "@/lib/types";
+import CategoryOptions from "./CategoryOptions";
 
 interface Category {
   _id: string;
@@ -34,7 +36,7 @@ async function fetchRecurring(): Promise<RecurringEntry[]> {
   return (await res.json()).recurring;
 }
 
-async function fetchCategories(): Promise<Category[]> {
+async function fetchCategories(): Promise<FullCategory[]> {
   const res = await clientFetch("/api/categories");
   if (!res.ok) throw new Error("Failed");
   return (await res.json()).categories;
@@ -258,9 +260,7 @@ export default function RecurringList({ currency = "INR" }: Props) {
         className="w-full border border-gray-200 dark:border-gray-700 rounded-xl px-3 py-2.5 text-sm text-gray-700 dark:text-gray-300 focus:outline-none focus:ring-2 focus:ring-violet-400 bg-white dark:bg-gray-900"
       >
         <option value="">Select category…</option>
-        {categories.map((c) => (
-          <option key={c._id} value={c._id}>{c.name}</option>
-        ))}
+        <CategoryOptions categories={categories} />
       </select>
 
       {/* Amount */}

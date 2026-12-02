@@ -7,6 +7,8 @@ import { clientFetch } from "@/lib/client-fetch";
 import { enqueue } from "@/lib/offlineQueue";
 import { currencySymbol } from "@/lib/format";
 import { useCurrency } from "./CurrencyProvider";
+import { buildCategoryTree } from "@/lib/categoryTree";
+import CategoryPicker from "./CategoryPicker";
 
 function todayString() {
   const d = new Date();
@@ -28,6 +30,15 @@ function getRecentIds(): string[] {
 function saveRecentId(id: string) {
   const prev = getRecentIds().filter((x) => x !== id);
   localStorage.setItem("recentCategories", JSON.stringify([id, ...prev].slice(0, 6)));
+}
+
+// Most recently used category, else the first one in display order (the first
+// group when there are subcategories, not whichever sub has sortOrder 0).
+function defaultCategoryId(cats: Category[]): string {
+  const ids = new Set(cats.map((c) => c._id));
+  const recent = getRecentIds().find((id) => ids.has(id));
+  if (recent) return recent;
+  return buildCategoryTree(cats)[0]?.group._id ?? "";
 }
 
 function sortByRecent(cats: Category[]): Category[] {
@@ -61,8 +72,12 @@ export default function AddExpenseSheet({ isOpen, onClose, initialExpense }: Pro
     enabled: isOpen,
   });
 
+  // Archiving a group hides its subcategories too (their own flags untouched).
+  const archivedIds = new Set(allCategories.filter((c) => c.isArchived).map((c) => c._id));
   const categories = allCategories.filter(
-    (c) => !c.isArchived || (isEdit && c._id === initialExpense?.categoryId._id)
+    (c) =>
+      (!c.isArchived && !(c.parentId && archivedIds.has(c.parentId))) ||
+      (isEdit && c._id === initialExpense?.categoryId._id)
   );
   const sortedCategories = sortByRecent(categories);
 
@@ -88,7 +103,7 @@ export default function AddExpenseSheet({ isOpen, onClose, initialExpense }: Pro
   useEffect(() => {
     if (sortedCategories.length > 0 && !categoryId && !isEdit) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setCategoryId(sortedCategories[0]._id);
+      setCategoryId(defaultCategoryId(sortedCategories));
     }
   }, [sortedCategories, categoryId, isEdit]);
 
@@ -107,7 +122,7 @@ export default function AddExpenseSheet({ isOpen, onClose, initialExpense }: Pro
       setDate(todayString());
       setAmount("");
       setNote("");
-      setCategoryId(sortByRecent(categories)[0]?._id ?? "");
+      setCategoryId(defaultCategoryId(categories));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, initialExpense]);
@@ -331,27 +346,13 @@ export default function AddExpenseSheet({ isOpen, onClose, initialExpense }: Pro
         </div>
 
         {/* Category */}
-        <div className="px-5 pb-3">
-          <p className="text-[11px] font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-2">Category</p>
-          <div className="flex flex-wrap gap-2">
-            {sortedCategories.map((cat) => (
-              <button
-                key={cat._id}
-                type="button"
-                onClick={() => setCategoryId(cat._id)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border transition-colors select-none ${
-                  categoryId === cat._id
-                    ? "border-transparent text-white font-medium"
-                    : "border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-gray-600"
-                }`}
-                style={categoryId === cat._id ? { backgroundColor: cat.color } : {}}
-              >
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: cat.color }} />
-                {cat.name}
-              </button>
-            ))}
-          </div>
-        </div>
+        <CategoryPicker
+          categories={categories}
+          sortedCategories={sortedCategories}
+          recentIds={getRecentIds()}
+          value={categoryId}
+          onChange={setCategoryId}
+        />
 
         {/* Date + Note side by side */}
         <div className="px-5 pb-3 flex gap-3">

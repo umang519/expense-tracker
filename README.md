@@ -9,7 +9,7 @@ Live on **Vercel** + **MongoDB Atlas**. Installable as a **PWA** with offline su
 ## ✨ Features
 
 - **Fast expense entry** — numeric keypad, recent-category shortcuts, "repeat previous expense," and smart merge detection so logging never feels like a chore.
-- **Custom categories** — every user gets sensible defaults (Food, Travel, Investments, Extras) and can add, recolor, or archive their own.
+- **Detailed categories** — new users get 15 India-first groups (Food & Dining, Groceries, Subscriptions, Transport…) with subcategories like Food Delivery, Quick Commerce and Video Streaming, and can add, recolor, nest, or archive their own.
 - **Dashboard & monthly view** — current-month totals, per-category breakdown, and a day-by-day ledger.
 - **Reports** — yearly month-by-month tables, category %, trend charts, highest-spend category, month-over-month deltas, fastest-growing category.
 - **Budgets & alerts** — optional per-category and overall monthly budgets with progress bars and over-limit warnings.

@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import { getUserFromRequest } from "@/lib/auth";
 import Expense from "@/models/Expense";
 import Transaction from "@/models/Transaction";
+import Category from "@/models/Category";
 import { Types } from "mongoose";
 
 export async function GET(req: NextRequest) {
@@ -36,7 +37,9 @@ export async function GET(req: NextRequest) {
   }
 
   if (categoryId && Types.ObjectId.isValid(categoryId)) {
-    filter.categoryId = new Types.ObjectId(categoryId);
+    // A group also covers its subcategories (scoped to this user's categories).
+    const childIds = await Category.find({ userId: auth.userId, parentId: categoryId }).distinct("_id");
+    filter.categoryId = { $in: [new Types.ObjectId(categoryId), ...childIds] };
   }
 
   if (note) {

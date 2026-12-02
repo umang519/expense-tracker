@@ -67,7 +67,12 @@ Expenses are the single source of truth.
   real FX conversion is deliberately out of scope; don't add it without a product decision, since
   converting at today's rate would make past months' totals drift as rates change (summaries are
   aggregated live from stored numbers, so historical accuracy would break — see rule 5 below).
-- **Category** (per user): `userId`, `name`, `color`, `sortOrder`, `isArchived`. Seed 4 defaults on signup: Food, Travel, Investments, Extras.
+- **Category** (per user): `userId`, `name`, `color`, `sortOrder`, `isArchived`, `parentId?`
+  (max depth 2: group → subcategory), `icon?`, `templateKey?`. Signup seeds the India-first
+  catalog in `lib/categoryCatalog.ts` via `ensureCategoryCatalog()` (`lib/categoryCatalogApply.ts`)
+  — the same idempotent, locked function that will upgrade existing users. Users created before it
+  still have the flat Food/Travel/Investments/Extras set and must see exactly the old UI. See
+  `docs/CATEGORIES_PLAN.md` (esp. §8 data-safety rules) before touching categories.
 - **Expense** (one doc per expense, NOT per day): `userId`, `date`, `categoryId`, `amount` (>0), `note?`. Index `{ userId: 1, date: -1 }`.
 - **Transaction** (major one-offs): `userId`, `date`, `amount`, `type: "Dr" | "Cr"`, `description`.
 

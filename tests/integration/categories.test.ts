@@ -79,3 +79,82 @@ describe("PATCH /api/categories/[id]", () => {
     expect(revalidateTag).not.toHaveBeenCalled();
   });
 });
+
+describe("subcategories", () => {
+  let categoriesRoute: typeof import("@/app/api/categories/route");
+  let Expense: typeof import("@/models/Expense").default;
+
+  beforeAll(async () => {
+    categoriesRoute = await import("@/app/api/categories/route");
+    Expense = (await import("@/models/Expense")).default;
+  });
+
+  function post(body: unknown) {
+    return categoriesRoute.POST(
+      new NextRequest("http://localhost/api/categories", {
+        method: "POST",
+        headers: { cookie, "content-type": "application/json" },
+        body: JSON.stringify(body),
+      })
+    );
+  }
+
+  function del(id: string) {
+    return categoryIdRoute.DELETE(
+      new NextRequest(`http://localhost/api/categories/${id}`, { method: "DELETE", headers: { cookie } }),
+      { params: Promise.resolve({ id }) }
+    );
+  }
+
+  it("creates a subcategory under the user's own group", async () => {
+    const group = await Category.create({ userId, name: "Food", color: "#EF4444", sortOrder: 0 });
+    const res = await post({ name: "Food Delivery", color: "#EF4444", parentId: String(group._id) });
+    expect(res.status).toBe(201);
+    const { category } = await res.json();
+    expect(category.parentId).toBe(String(group._id));
+  });
+
+  it("rejects another user's group as parent", async () => {
+    const theirs = await Category.create({ userId: otherUserId, name: "Food", color: "#EF4444", sortOrder: 0 });
+    const res = await post({ name: "Sneaky", color: "#EF4444", parentId: String(theirs._id) });
+    expect(res.status).toBe(400);
+    expect(await Category.countDocuments({ userId })).toBe(0);
+  });
+
+  it("rejects a subcategory as parent (max depth 2) and an archived group", async () => {
+    const group = await Category.create({ userId, name: "Food", color: "#EF4444", sortOrder: 0 });
+    const sub = await Category.create({ userId, name: "Delivery", color: "#EF4444", sortOrder: 0, parentId: group._id });
+    const archived = await Category.create({ userId, name: "Old", color: "#EF4444", sortOrder: 1, isArchived: true });
+    expect((await post({ name: "Deep", color: "#EF4444", parentId: String(sub._id) })).status).toBe(400);
+    expect((await post({ name: "Hidden", color: "#EF4444", parentId: String(archived._id) })).status).toBe(400);
+  });
+
+  it("won't move a group that has subcategories under another group", async () => {
+    const a = await Category.create({ userId, name: "A", color: "#EF4444", sortOrder: 0 });
+    const b = await Category.create({ userId, name: "B", color: "#EF4444", sortOrder: 1 });
+    await Category.create({ userId, name: "A1", color: "#EF4444", sortOrder: 0, parentId: a._id });
+    const res = await patch(String(a._id), { parentId: String(b._id) });
+    expect(res.status).toBe(400);
+    expect((await Category.findById(a._id).lean())?.parentId).toBeUndefined();
+  });
+
+  it("archives (never hard-deletes) a group whose subcategories hold the expenses", async () => {
+    const group = await Category.create({ userId, name: "Food", color: "#EF4444", sortOrder: 0 });
+    const sub = await Category.create({ userId, name: "Delivery", color: "#EF4444", sortOrder: 0, parentId: group._id });
+    await Expense.create({ userId, date: new Date(), categoryId: sub._id, amount: 100 });
+
+    const res = await del(String(group._id));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ archived: true });
+    expect(await Category.findById(group._id).lean()).toMatchObject({ isArchived: true });
+    // The subcategory keeps its own flag — restoring the group brings it back.
+    expect(await Category.findById(sub._id).lean()).toMatchObject({ isArchived: false });
+  });
+
+  it("still hard-deletes an unused category with no subcategories", async () => {
+    const lonely = await Category.create({ userId, name: "Unused", color: "#EF4444", sortOrder: 0 });
+    const res = await del(String(lonely._id));
+    expect(await res.json()).toMatchObject({ deleted: true });
+    expect(await Category.findById(lonely._id)).toBeNull();
+  });
+});

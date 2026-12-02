@@ -29,10 +29,23 @@ interface CategoryRow {
   budget: BudgetRef | null;
 }
 
+interface GroupRow extends CategoryRow {
+  icon: string | null;
+  directTotal: number;
+  children: CategoryRow[];
+}
+
 interface Summary {
   total: number;
   overallBudget: BudgetRef | null;
   categories: CategoryRow[];
+  // Missing on responses cached before subcategories shipped.
+  groups?: GroupRow[];
+}
+
+// Without `groups`, every category is its own group — the pre-subcategory view.
+function groupsOf(data: Summary): GroupRow[] {
+  return data.groups ?? data.categories.map((c) => ({ ...c, icon: null, directTotal: c.total, children: [] }));
 }
 
 async function fetchSummary(month: string): Promise<Summary> {
@@ -67,6 +80,7 @@ interface Props {
 
 export default function MonthSummary({ month, currency = "INR", initialData, isNewUser = false }: Props) {
   const [addOpen, setAddOpen] = useState(false);
+  const [expandedGroupId, setExpandedGroupId] = useState<string | null>(null);
   const { data, isLoading, isError } = useQuery({
     queryKey: ["summary", "monthly", month],
     queryFn: () => fetchSummary(month),
@@ -124,9 +138,12 @@ export default function MonthSummary({ month, currency = "INR", initialData, isN
   }
 
   const ob = data.overallBudget;
-  const overBudgetCategories = data.categories.filter(
-    (c) => c.budget && c.total > c.budget.amount
-  );
+  const groups = groupsOf(data);
+  // A group's budget is checked against its rolled-up total; a subcategory's
+  // against its own.
+  const overBudgetCategories = groups
+    .flatMap((g) => [g, ...g.children])
+    .filter((c) => c.budget && c.total > c.budget.amount);
 
   return (
     <div className="mb-4 space-y-3">
@@ -201,59 +218,123 @@ export default function MonthSummary({ month, currency = "INR", initialData, isN
           {formatAmount(data.total, currency)}
         </p>
 
-        <MonthDonutChart categories={data.categories} currency={currency} />
+        <MonthDonutChart categories={groups} currency={currency} />
       </div>
 
-      {/* Per-category breakdown */}
+      {/* Per-category breakdown — groups, tap one with subcategories to expand */}
       <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-4 space-y-4">
-        {data.categories.map((cat) => {
-          const hasBudget = cat.budget !== null;
-          const barPct = hasBudget
-            ? Math.min((cat.total / cat.budget!.amount) * 100, 100)
-            : cat.percentage;
-          const barColor = hasBudget
-            ? budgetBarColor(cat.total, cat.budget!.amount) || cat.color
-            : cat.color;
-          const status = hasBudget
-            ? budgetStatus(cat.total, cat.budget!.amount, currency)
-            : null;
+        {groups.map((group) => {
+          const expandable = group.children.length > 0;
+          const expanded = expandable && expandedGroupId === group.categoryId;
+          const row = <BreakdownRow cat={group} currency={currency} icon={group.icon} chevron={expandable ? (expanded ? "▾" : "▸") : null} />;
 
           return (
-            <div key={cat.categoryId}>
-              <div className="flex items-center gap-2 mb-1">
-                <span
-                  className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                  style={{ backgroundColor: cat.color }}
-                />
-                <span className="flex-1 text-sm text-gray-700 dark:text-gray-300">{cat.name}</span>
-                {hasBudget ? (
-                  <span className="text-xs text-gray-500 dark:text-gray-400">
-                    {formatAmount(cat.total, currency)}
-                    <span className="text-gray-300 dark:text-gray-600 mx-1">/</span>
-                    {formatAmount(cat.budget!.amount, currency)}
-                  </span>
-                ) : (
-                  <>
-                    <span className="text-xs text-gray-400 dark:text-gray-500">{cat.percentage}%</span>
-                    <span className="text-sm font-semibold text-gray-800 dark:text-gray-100 w-20 text-right">
-                      {formatAmount(cat.total, currency)}
-                    </span>
-                  </>
-                )}
-              </div>
-              <div className="h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden ml-4">
-                <div
-                  className="h-full rounded-full transition-all duration-500"
-                  style={{ width: `${barPct}%`, backgroundColor: barColor }}
-                />
-              </div>
-              {status && (
-                <p className={`text-xs mt-0.5 ml-4 ${status.color}`}>{status.text}</p>
+            <div key={group.categoryId}>
+              {expandable ? (
+                <button
+                  type="button"
+                  onClick={() => setExpandedGroupId(expanded ? null : group.categoryId)}
+                  aria-expanded={expanded}
+                  className="w-full text-left"
+                >
+                  {row}
+                </button>
+              ) : (
+                row
+              )}
+              {expanded && (
+                <div className="mt-3 ml-4 pl-3 border-l border-gray-100 dark:border-gray-800 space-y-3">
+                  {group.directTotal > 0 && (
+                    <BreakdownRow
+                      cat={{
+                        ...group,
+                        name: "General",
+                        total: group.directTotal,
+                        percentage: data.total > 0 ? Math.round((group.directTotal / data.total) * 100) : 0,
+                        budget: null,
+                      }}
+                      currency={currency}
+                      small
+                    />
+                  )}
+                  {group.children.map((child) => (
+                    <BreakdownRow key={child.categoryId} cat={child} currency={currency} small />
+                  ))}
+                </div>
               )}
             </div>
           );
         })}
       </div>
     </div>
+  );
+}
+
+// One breakdown line: name + amount (or spent/budget) + progress bar. Without
+// `icon`/`chevron`/`small` this is the exact markup the breakdown always had.
+function BreakdownRow({
+  cat,
+  currency,
+  icon = null,
+  chevron = null,
+  small = false,
+}: {
+  cat: CategoryRow;
+  currency: string;
+  icon?: string | null;
+  chevron?: string | null;
+  small?: boolean;
+}) {
+  const hasBudget = cat.budget !== null;
+  const barPct = hasBudget
+    ? Math.min((cat.total / cat.budget!.amount) * 100, 100)
+    : cat.percentage;
+  const barColor = hasBudget
+    ? budgetBarColor(cat.total, cat.budget!.amount) || cat.color
+    : cat.color;
+  const status = hasBudget
+    ? budgetStatus(cat.total, cat.budget!.amount, currency)
+    : null;
+
+  return (
+    <>
+      <div className="flex items-center gap-2 mb-1">
+        {icon ? (
+          <span className="w-2.5 text-xs leading-none flex-shrink-0 flex justify-center" aria-hidden="true">{icon}</span>
+        ) : (
+          <span
+            className="w-2.5 h-2.5 rounded-full flex-shrink-0"
+            style={{ backgroundColor: cat.color }}
+          />
+        )}
+        <span className={`flex-1 ${small ? "text-xs" : "text-sm"} text-gray-700 dark:text-gray-300`}>
+          {cat.name}
+          {chevron && <span className="ml-1 text-gray-400 dark:text-gray-500">{chevron}</span>}
+        </span>
+        {hasBudget ? (
+          <span className="text-xs text-gray-500 dark:text-gray-400">
+            {formatAmount(cat.total, currency)}
+            <span className="text-gray-300 dark:text-gray-600 mx-1">/</span>
+            {formatAmount(cat.budget!.amount, currency)}
+          </span>
+        ) : (
+          <>
+            <span className="text-xs text-gray-400 dark:text-gray-500">{cat.percentage}%</span>
+            <span className={`${small ? "text-xs" : "text-sm"} font-semibold text-gray-800 dark:text-gray-100 w-20 text-right`}>
+              {formatAmount(cat.total, currency)}
+            </span>
+          </>
+        )}
+      </div>
+      <div className="h-1.5 bg-gray-100 dark:bg-gray-800 rounded-full overflow-hidden ml-4">
+        <div
+          className="h-full rounded-full transition-all duration-500"
+          style={{ width: `${barPct}%`, backgroundColor: barColor }}
+        />
+      </div>
+      {status && (
+        <p className={`text-xs mt-0.5 ml-4 ${status.color}`}>{status.text}</p>
+      )}
+    </>
   );
 }

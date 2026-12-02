@@ -3,6 +3,9 @@ import dotenv from "dotenv";
 
 dotenv.config({ path: path.resolve(__dirname, "../../.env.test.local") });
 
+// Deliberately the *pre-catalog* signup seed (not lib/categoryCatalog.ts): the
+// E2E user stands in for an existing user, so these specs double as a check
+// that users on the old flat category list see the same UI as before.
 const DEFAULT_CATEGORIES = [
   { name: "Food", color: "#F97316", sortOrder: 0 },
   { name: "Travel", color: "#3B82F6", sortOrder: 1 },

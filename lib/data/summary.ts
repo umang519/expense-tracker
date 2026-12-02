@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import Expense from "@/models/Expense";
 import Transaction from "@/models/Transaction";
 import Budget from "@/models/Budget";
+import Category from "@/models/Category";
 import { Types, type PipelineStage } from "mongoose";
 
 const MONTH_LABELS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -41,10 +42,25 @@ export interface CategorySummaryRow {
   budget: BudgetRef | null;
 }
 
+// A top-level group with its spend rolled up from its own (group-level)
+// expenses plus its subcategories'. `budget` is the group's budget, compared
+// against that rolled-up total.
+export interface GroupSummaryRow extends CategorySummaryRow {
+  icon: string | null;
+  // Spend logged directly on the group rather than one of its subcategories.
+  directTotal: number;
+  children: CategorySummaryRow[];
+}
+
 export interface MonthlySummary {
   total: number;
   overallBudget: BudgetRef | null;
+  // One row per category that has spend — unchanged shape, kept for old
+  // clients and cached responses.
   categories: CategorySummaryRow[];
+  // The same spend rolled up by group (docs/CATEGORIES_PLAN.md §5). Optional
+  // on the client: a response cached before this existed won't have it.
+  groups: GroupSummaryRow[];
 }
 
 // Shared by the /api/summary/monthly route and server components that need
@@ -53,7 +69,8 @@ export interface MonthlySummary {
 export async function getMonthlySummary(userId: string, month: string): Promise<MonthlySummary> {
   return unstable_cache(
     () => fetchMonthlySummary(userId, month),
-    [`monthly-summary-${userId}-${month}`],
+    // v2: response gained `groups`; a new key so no pre-deploy entry is served.
+    [`monthly-summary-v2-${userId}-${month}`],
     { tags: [summaryCacheTag(userId)], revalidate: 60 }
   )();
 }
@@ -80,13 +97,17 @@ export async function fetchMonthlySummary(
         categoryId: { $toString: "$_id" },
         name: "$category.name",
         color: "$category.color",
+        parentId: { $toString: "$category.parentId" },
         total: 1,
       },
     },
     { $sort: { total: -1 } },
   ];
 
-  const rows = await Expense.aggregate(pipeline);
+  const rawRows: (Omit<CategorySummaryRow, "percentage" | "budget"> & { parentId: string | null })[] =
+    await Expense.aggregate(pipeline);
+  // `categories` rows keep exactly their pre-subcategory shape.
+  const rows = rawRows.map(({ parentId: _parentId, ...r }) => r);
   const grandTotal = rows.reduce((s: number, r: { total: number }) => s + r.total, 0);
 
   const budgetDocs = await Budget.find({ userId: uid }).lean();
@@ -111,7 +132,61 @@ export async function fetchMonthlySummary(
     })
   );
 
-  return { total: grandTotal, overallBudget, categories };
+  const groups = await rollUpGroups(uid, rawRows, categories, grandTotal, budgetByCategoryId);
+
+  return { total: grandTotal, overallBudget, categories, groups };
+}
+
+async function rollUpGroups(
+  uid: Types.ObjectId,
+  rawRows: { categoryId: string; parentId: string | null }[],
+  categories: CategorySummaryRow[],
+  grandTotal: number,
+  budgetByCategoryId: Map<string, BudgetRef>
+): Promise<GroupSummaryRow[]> {
+  const parentOf = new Map(rawRows.map((r) => [r.categoryId, r.parentId]));
+
+  // Groups that only have subcategory spend aren't in the rows themselves.
+  const groupIds = new Set<string>();
+  for (const r of rawRows) groupIds.add(r.parentId ?? r.categoryId);
+  const groupDocs = await Category.find({ userId: uid, _id: { $in: [...groupIds] } })
+    .select("_id name color icon")
+    .lean();
+  const groupDoc = new Map(groupDocs.map((g) => [String(g._id), g]));
+
+  const groups = new Map<string, GroupSummaryRow>();
+  // `categories` is sorted by total desc; walking it in order and sorting
+  // stably afterwards keeps a flat (no-subcategory) user's order identical.
+  for (const row of categories) {
+    const parentId = parentOf.get(row.categoryId) ?? null;
+    // A subcategory whose group is gone is shown as its own group.
+    const gid = parentId && groupDoc.has(parentId) ? parentId : row.categoryId;
+
+    let group = groups.get(gid);
+    if (!group) {
+      const doc = groupDoc.get(gid);
+      group = {
+        categoryId: gid,
+        name: doc?.name ?? row.name,
+        color: doc?.color ?? row.color,
+        icon: doc?.icon ?? null,
+        total: 0,
+        percentage: 0,
+        budget: budgetByCategoryId.get(gid) ?? null,
+        directTotal: 0,
+        children: [],
+      };
+      groups.set(gid, group);
+    }
+
+    group.total += row.total;
+    if (gid === row.categoryId) group.directTotal += row.total;
+    else group.children.push(row);
+  }
+
+  return [...groups.values()]
+    .map((g) => ({ ...g, percentage: grandTotal > 0 ? Math.round((g.total / grandTotal) * 100) : 0 }))
+    .sort((a, b) => b.total - a.total);
 }
 
 export interface YearlyCategoryTotal {
