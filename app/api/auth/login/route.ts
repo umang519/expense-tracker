@@ -12,7 +12,8 @@ import {
 } from "@/lib/auth";
 import { LoginSchema } from "@/lib/validation";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
-import { resolveRole } from "@/lib/adminAccess";
+import { recordLogin, resolveRole } from "@/lib/adminAccess";
+import { ACCOUNT_DISABLED_MESSAGE } from "@/lib/accountStatus";
 import User from "@/models/User";
 import RefreshToken from "@/models/RefreshToken";
 
@@ -54,7 +55,17 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Checked only AFTER the password matches, so the disabled state is never
+  // revealed to someone guessing at an email address.
+  if (user.disabledAt) {
+    return NextResponse.json(
+      { error: ACCOUNT_DISABLED_MESSAGE, code: "ACCOUNT_DISABLED" },
+      { status: 403 }
+    );
+  }
+
   const role = await resolveRole(user);
+  await recordLogin(user._id);
   const token = await signJWT({
     sub: user._id.toString(),
     email: user.email,

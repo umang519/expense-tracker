@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { Types } from "mongoose";
-import { clearTestDb, startTestDb, stopTestDb } from "./dbHelper";
+import { clearTestDb, startTestDb, stopTestDb, createTestUser } from "./dbHelper";
 
 // Route handlers call revalidateTag, which needs a real Next.js request
 // context — irrelevant to what's under test here (which expenses get created).
@@ -46,6 +46,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ["Date"] });
   setToday("2026-07-01");
   cookie = `token=${await signJWT({ sub: userId, email: "u@test.dev", role: "user" }, 10 * 365 * 86400)}`;
+  await createTestUser(userId);
   const cat = await Category.create({ userId, name: "Travel", color: "#3B82F6", sortOrder: 0 });
   categoryId = String(cat._id);
 });

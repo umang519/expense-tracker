@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { verifyJWT, REFRESH_COOKIE_NAME } from "@/lib/auth";
+import { verifyJWT, REFRESH_COOKIE_NAME, type UserRole } from "@/lib/auth";
 
 function extractCookieValue(setCookies: string[], name: string): string | undefined {
   for (const setCookie of setCookies) {
@@ -37,19 +37,28 @@ function withRefreshedCookies(req: NextRequest, setCookies: string[]): Headers {
   return headers;
 }
 
+const ADMIN_HOME = "/admin";
+const USER_HOME = "/dashboard";
+
+// Admin and user areas are separate experiences: the admin account manages
+// users and never sees the expense UI, and a normal user never sees /admin.
+// Returns where to send this role instead, or null if the path is allowed.
+// Edge runtime can't hit Mongoose to re-check role, so the claim has to travel
+// in the token. A token without a role claim counts as "user" — fails closed.
+function redirectForRole(pathname: string, role: UserRole | undefined): string | null {
+  const isAdminPath = pathname === ADMIN_HOME || pathname.startsWith(`${ADMIN_HOME}/`);
+  if (role === "admin") return isAdminPath ? null : ADMIN_HOME;
+  return isAdminPath ? USER_HOME : null;
+}
+
 export async function proxy(req: NextRequest) {
   const token = req.cookies.get("token")?.value;
   const payload = token ? await verifyJWT(token) : null;
   const isRoot = req.nextUrl.pathname === "/";
 
   if (payload) {
-    // Edge runtime can't hit Mongoose to re-check role, so the claim has to
-    // travel in the token — same reasoning as the refresh-token flow. A stale
-    // pre-refresh token without a role claim fails closed (redirects away),
-    // not open.
-    if (req.nextUrl.pathname.startsWith("/admin") && payload.role !== "admin") {
-      return NextResponse.redirect(new URL("/dashboard", req.url));
-    }
+    const target = redirectForRole(req.nextUrl.pathname, payload.role);
+    if (target) return NextResponse.redirect(new URL(target, req.url));
     return NextResponse.next();
   }
 
@@ -66,14 +75,13 @@ export async function proxy(req: NextRequest) {
     if (refreshRes.ok) {
       const setCookies = refreshRes.headers.getSetCookie?.() ?? [];
 
-      if (req.nextUrl.pathname.startsWith("/admin")) {
-        const newToken = extractCookieValue(setCookies, "token");
-        const newPayload = newToken ? await verifyJWT(newToken) : null;
-        if (newPayload?.role !== "admin") {
-          const redirectResponse = NextResponse.redirect(new URL("/dashboard", req.url));
-          for (const cookie of setCookies) redirectResponse.headers.append("set-cookie", cookie);
-          return redirectResponse;
-        }
+      const newToken = extractCookieValue(setCookies, "token");
+      const newPayload = newToken ? await verifyJWT(newToken) : null;
+      const target = redirectForRole(req.nextUrl.pathname, newPayload?.role);
+      if (target) {
+        const redirectResponse = NextResponse.redirect(new URL(target, req.url));
+        for (const cookie of setCookies) redirectResponse.headers.append("set-cookie", cookie);
+        return redirectResponse;
       }
 
       const response = NextResponse.next({

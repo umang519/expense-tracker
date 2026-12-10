@@ -70,6 +70,11 @@ Expenses are the single source of truth.
 - **Category** (per user): `userId`, `name`, `color`, `sortOrder`, `isArchived`. Seed 4 defaults on signup: Food, Travel, Investments, Extras.
 - **Expense** (one doc per expense, NOT per day): `userId`, `date`, `categoryId`, `amount` (>0), `note?`. Index `{ userId: 1, date: -1 }`.
 - **Transaction** (major one-offs): `userId`, `date`, `amount`, `type: "Dr" | "Cr"`, `description`.
+- **AdminAuditLog**: append-only record of admin/system actions on accounts (never edited or
+  deleted by the app). Action list in `lib/adminAuditActions.ts`.
+- **Deleting an account** always goes through `deleteAccount()` (`lib/services/deleteAccount.ts`),
+  which deletes everything in one transaction. Any new per-user collection must be added to its
+  `OWNED_COLLECTIONS`. Admin features: see `docs/ADMIN_USERS_PLAN.md`.
 
 ## Non-negotiable rules
 
@@ -84,7 +89,11 @@ Expenses are the single source of truth.
 ## API conventions
 
 - Route handlers return JSON with proper status codes (`200/201/400/401/404/500`).
-- Auth check first in every protected handler: resolve user → `401` if missing.
+- Auth check first in every protected handler: resolve user → `401` if missing. Use
+  `getActiveUserFromRequest()` from `lib/session.ts` (not `lib/auth.ts`'s `getUserFromRequest`),
+  so admin-disabled or deleted accounts are rejected immediately. Admin routes use
+  `requireAdmin()` (`lib/adminGuard.ts`); admin actions use `adminUserActionRoute()`
+  (`lib/adminActionRoute.ts`), which also enforces the 15-min password re-check.
 - List endpoints accept query params (`?month=YYYY-MM`, `?year=YYYY`) and filter by them.
 - Keep request/response shapes typed; reuse Zod-inferred types.
 

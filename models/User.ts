@@ -16,6 +16,10 @@ export interface IUser extends Document {
   verifyOtpExpiresAt?: Date;
   resetOtp?: string;
   resetOtpExpiresAt?: Date;
+  // Admin moderation (docs/ADMIN_USERS_PLAN.md). Enforcement lands in phase 3.
+  disabledAt?: Date;
+  disabledReason?: string;
+  lastLoginAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -56,9 +60,16 @@ const UserSchema = new Schema<IUser>(
     verifyOtpExpiresAt: { type: Date },
     resetOtp: { type: String },
     resetOtpExpiresAt: { type: Date },
+    disabledAt: { type: Date },
+    disabledReason: { type: String, trim: true, maxlength: 500 },
+    lastLoginAt: { type: Date },
   },
   { timestamps: true }
 );
+
+// Admin user list sorts (newest signup, last active).
+UserSchema.index({ createdAt: -1 });
+UserSchema.index({ lastLoginAt: -1 });
 
 const User: Model<IUser> =
   mongoose.models.User ?? mongoose.model<IUser>("User", UserSchema);

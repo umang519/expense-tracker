@@ -9,7 +9,7 @@ import {
   generateRefreshToken,
   hashRefreshToken,
 } from "@/lib/auth";
-import { resolveRole } from "@/lib/adminAccess";
+import { recordLogin, resolveRole } from "@/lib/adminAccess";
 import User from "@/models/User";
 import RefreshToken from "@/models/RefreshToken";
 
@@ -53,8 +53,10 @@ export async function POST(req: NextRequest) {
     return response;
   }
 
-  const user = await User.findById(existing.userId).select("email role");
-  if (!user) {
+  const user = await User.findById(existing.userId).select("email role disabledAt");
+  // Disable already deletes refresh tokens; this guards a token created in
+  // the gap between the two writes.
+  if (!user || user.disabledAt) {
     await RefreshToken.deleteOne({ _id: existing._id });
     const response = NextResponse.json({ error: "User not found" }, { status: 401 });
     clearCookies(response);
@@ -72,6 +74,7 @@ export async function POST(req: NextRequest) {
   });
 
   const role = await resolveRole(user);
+  await recordLogin(user._id);
   const accessToken = await signJWT({ sub: user._id.toString(), email: user.email, role });
 
   const response = NextResponse.json({ ok: true });

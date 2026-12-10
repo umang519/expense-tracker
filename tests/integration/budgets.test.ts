@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { Types } from "mongoose";
-import { clearTestDb, startTestDb, stopTestDb } from "./dbHelper";
+import { clearTestDb, startTestDb, stopTestDb, createTestUser } from "./dbHelper";
 
 // Route handlers call revalidateTag, which needs a real Next.js request
 // context — irrelevant to what's under test here.
@@ -38,6 +38,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
   cookie = `token=${await signJWT({ sub: userId, email: "u@test.dev", role: "user" }, 3600)}`;
+  await createTestUser(userId);
 });
 
 afterEach(async () => {
