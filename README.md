@@ -83,7 +83,8 @@ CLOUDINARY_API_SECRET=
 VAPID_PUBLIC_KEY=       # generate with: npx web-push generate-vapid-keys
 VAPID_PRIVATE_KEY=
 VAPID_EMAIL=            # contact address for the push service
-CRON_SECRET=            # bearer token the scheduler sends to /api/push/send
+CRON_SECRET=            # REQUIRED in production: bearer token Vercel Cron sends to /api/push/send and
+                        # /api/cron/cleanup-unverified. If unset, both endpoints reject every call (fail closed).
 
 # Error monitoring (optional — SDK no-ops when unset)
 SENTRY_DSN=
