@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useAdminAction } from "./useAdminAction";
 import PasswordPrompt from "./PasswordPrompt";
 import DeleteUserSection from "./DeleteUserSection";
+import { ChevronRightIcon } from "./AdminIcons";
+import { adm } from "./styles";
 
 interface Props {
   userId: string;
@@ -12,9 +14,6 @@ interface Props {
   isEmailVerified: boolean;
   activeSessions: number;
 }
-
-const buttonClass =
-  "rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 disabled:opacity-50";
 
 export default function UserActionsPanel({ userId, email, isDisabled, isEmailVerified, activeSessions }: Props) {
   const { state, execute, confirmPassword, cancelPassword } = useAdminAction();
@@ -27,57 +26,119 @@ export default function UserActionsPanel({ userId, email, isDisabled, isEmailVer
   }
 
   return (
-    <section className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-4 lg:p-6">
-      <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100 mb-3">Actions</h2>
+    <section className={`${adm.panel} overflow-hidden`}>
+      <h2 className={`${adm.sectionTitle} px-4 py-3`}>Actions</h2>
 
-      <div className="flex flex-wrap gap-2">
-        {isDisabled ? (
-          <button type="button" disabled={state.busy} className={buttonClass}
-            onClick={() => run("enable", "Re-enable this account? The user will be able to sign in again.")}>
-            Re-enable account
-          </button>
-        ) : (
-          <button type="button" disabled={state.busy}
-            className="rounded-lg border border-red-200 dark:border-red-900 px-3 py-2 text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 disabled:opacity-50"
-            onClick={() => setShowDisableForm((v) => !v)}>
-            Disable account…
-          </button>
-        )}
-        <button type="button" disabled={state.busy || activeSessions === 0} className={buttonClass}
-          title={activeSessions === 0 ? "No remembered sessions" : undefined}
-          onClick={() => run("revoke-sessions", `Sign this user out of ${activeSessions} remembered session(s)?`)}>
-          Sign out everywhere
-        </button>
+      <ul className="divide-y divide-adm-line border-t border-adm-line">
+        <li>
+          {isDisabled ? (
+            <ActionRow
+              label="Re-enable account"
+              hint="Lets the user sign in again."
+              disabled={state.busy}
+              onClick={() => run("enable", "Re-enable this account? The user will be able to sign in again.")}
+            />
+          ) : (
+            <ActionRow
+              label="Disable account…"
+              hint="Blocks sign-in and signs the user out everywhere. Their data is kept."
+              tone="danger"
+              disabled={state.busy}
+              onClick={() => setShowDisableForm((v) => !v)}
+            />
+          )}
+          {showDisableForm && !isDisabled && (
+            <DisableForm
+              busy={state.busy}
+              onCancel={() => setShowDisableForm(false)}
+              onSubmit={(reason) => {
+                setShowDisableForm(false);
+                void execute({ path: `${base}/disable`, body: { reason } });
+              }}
+            />
+          )}
+        </li>
+        <li>
+          <ActionRow
+            label="Sign out everywhere"
+            hint={activeSessions === 0 ? "No remembered sessions." : `Ends ${activeSessions} remembered session(s).`}
+            disabled={state.busy || activeSessions === 0}
+            onClick={() => run("revoke-sessions", `Sign this user out of ${activeSessions} remembered session(s)?`)}
+          />
+        </li>
         {!isEmailVerified && (
           <>
-            <button type="button" disabled={state.busy} className={buttonClass}
-              onClick={() => run("resend-verification", "Email a new verification code to this user?")}>
-              Resend verification code
-            </button>
-            <button type="button" disabled={state.busy} className={buttonClass}
-              onClick={() => run("verify-email", "Mark this email as verified without a code? Only do this if you've confirmed the user owns it.")}>
-              Mark email verified
-            </button>
+            <li>
+              <ActionRow
+                label="Resend verification code"
+                hint="Emails the user a new code."
+                disabled={state.busy}
+                onClick={() => run("resend-verification", "Email a new verification code to this user?")}
+              />
+            </li>
+            <li>
+              <ActionRow
+                label="Mark email verified"
+                hint="Skips the code. Only use it once you've confirmed the user owns the address."
+                disabled={state.busy}
+                onClick={() =>
+                  run("verify-email", "Mark this email as verified without a code? Only do this if you've confirmed the user owns it.")
+                }
+              />
+            </li>
           </>
         )}
-      </div>
+      </ul>
 
-      {showDisableForm && !isDisabled && (
-        <DisableForm busy={state.busy} onCancel={() => setShowDisableForm(false)}
-          onSubmit={(reason) => { setShowDisableForm(false); void execute({ path: `${base}/disable`, body: { reason } }); }} />
-      )}
-
-      <div className="mt-6 pt-4 border-t border-gray-100 dark:border-gray-800">
-        <DeleteUserSection email={email} busy={state.busy}
-          onDelete={(confirmEmail) => void execute({ path: base, method: "DELETE", body: { confirmEmail }, redirectTo: "/admin/users" })} />
+      <div className="border-t border-adm-line p-4">
+        <DeleteUserSection
+          email={email}
+          busy={state.busy}
+          onDelete={(confirmEmail) =>
+            void execute({ path: base, method: "DELETE", body: { confirmEmail }, redirectTo: "/admin/users" })
+          }
+        />
       </div>
 
       {state.needsPassword && (
         <PasswordPrompt busy={state.busy} error={state.error} onSubmit={confirmPassword} onCancel={cancelPassword} />
       )}
-      {!state.needsPassword && state.error && <p role="alert" className="mt-3 text-sm text-red-600 dark:text-red-400">{state.error}</p>}
-      {state.message && <p role="status" className="mt-3 text-sm text-emerald-700 dark:text-emerald-400">{state.message}</p>}
+      {!state.needsPassword && state.error && (
+        <p role="alert" className="border-t border-adm-line bg-adm-danger-soft px-4 py-3 text-sm text-adm-danger">
+          {state.error}
+        </p>
+      )}
+      {state.message && (
+        <p role="status" className="border-t border-adm-line bg-adm-ok-soft px-4 py-3 text-sm text-adm-ok">
+          {state.message}
+        </p>
+      )}
     </section>
+  );
+}
+
+interface ActionRowProps {
+  label: string;
+  hint: string;
+  disabled: boolean;
+  onClick: () => void;
+  tone?: "default" | "danger";
+}
+
+function ActionRow({ label, hint, disabled, onClick, tone = "default" }: ActionRowProps) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition-colors hover:bg-adm-sunken disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-transparent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-adm-accent`}
+    >
+      <span className="min-w-0">
+        <span className={`block text-sm font-medium ${tone === "danger" ? "text-adm-danger" : "text-adm-ink"}`}>{label}</span>
+        <span className="mt-0.5 block text-xs text-adm-muted">{hint}</span>
+      </span>
+      <ChevronRightIcon className="shrink-0 text-adm-muted" />
+    </button>
   );
 }
 
@@ -86,21 +147,32 @@ function DisableForm({ busy, onSubmit, onCancel }: { busy: boolean; onSubmit: (r
   const tooShort = reason.trim().length < 5;
 
   return (
-    <form className="mt-4 space-y-2" onSubmit={(e) => { e.preventDefault(); if (!tooShort) onSubmit(reason.trim()); }}>
-      <label htmlFor="disable-reason" className="block text-sm text-gray-700 dark:text-gray-300">
-        Reason (sent to the user by email)
+    <form
+      className="space-y-3 bg-adm-sunken px-4 py-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!tooShort) onSubmit(reason.trim());
+      }}
+    >
+      <label htmlFor="disable-reason" className="block text-sm font-medium text-adm-ink">
+        Reason (emailed to the user)
       </label>
-      <textarea id="disable-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={3}
-        className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-gray-100" />
-      <p className="text-xs text-gray-500 dark:text-gray-400">
-        Disabling signs the user out everywhere and blocks sign-in. Their data is kept.
-      </p>
+      <textarea
+        id="disable-reason"
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+        maxLength={500}
+        rows={3}
+        className={`${adm.input} w-full`}
+      />
+      <p className="text-xs text-adm-muted">At least 5 characters. The user sees this text in the email.</p>
       <div className="flex gap-2">
-        <button type="submit" disabled={busy || tooShort}
-          className="rounded-lg bg-red-600 hover:bg-red-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        <button type="submit" disabled={busy || tooShort} className={adm.buttonDanger}>
           Disable account
         </button>
-        <button type="button" onClick={onCancel} className={buttonClass}>Cancel</button>
+        <button type="button" onClick={onCancel} className={adm.button}>
+          Cancel
+        </button>
       </div>
     </form>
   );

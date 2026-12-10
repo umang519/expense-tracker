@@ -1,13 +1,19 @@
+import Image from "next/image";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { IBM_Plex_Sans } from "next/font/google";
 import { verifyJWT } from "@/lib/auth";
 import AdminSignOutButton from "@/components/admin/AdminSignOutButton";
 import { AdminBottomNav, AdminSidebarNav } from "@/components/admin/AdminNav";
+
+// Loaded here, not in the root layout, so regular users never download it.
+const adminFont = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600"], display: "swap" });
 
 // Admin area is a separate experience from the expense app: no expense bottom
 // nav, no add-expense button, no recurring/offline background work. proxy.ts
 // keeps admins out of the user pages and users out of these.
 // Desktop (lg+): fixed left sidebar. Smaller screens: top bar + bottom tabs.
+// The sidebar and top bar share the page background, separated by a hairline.
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const token = (await cookies()).get("token")?.value ?? "";
   const payload = await verifyJWT(token);
@@ -15,33 +21,45 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!payload || payload.role !== "admin") redirect("/dashboard");
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
-      <aside className="hidden lg:flex fixed inset-y-0 left-0 w-60 flex-col border-r border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 p-4">
-        <p className="px-3 mb-6 text-base font-bold text-gray-900 dark:text-gray-100">Outlay Admin</p>
-        <AdminSidebarNav />
-        <div className="mt-auto px-3 pt-4 border-t border-gray-100 dark:border-gray-800">
-          <p className="text-xs text-gray-500 dark:text-gray-400 truncate mb-2" title={payload.email}>
+    <div className={`${adminFont.className} admin-shell min-h-screen bg-adm-canvas text-adm-ink`}>
+      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-adm-line bg-adm-canvas px-3 py-5 lg:flex">
+        <Wordmark />
+        <div className="mt-8">
+          <AdminSidebarNav />
+        </div>
+        <div className="mt-auto space-y-3 border-t border-adm-line px-2 pt-4">
+          <p className="truncate text-xs text-adm-muted" title={payload.email}>
             {payload.email}
           </p>
-          <AdminSignOutButton />
+          <AdminSignOutButton className="w-full" />
         </div>
       </aside>
 
-      <header className="lg:hidden sticky top-0 z-10 bg-white/90 dark:bg-gray-900/90 backdrop-blur border-b border-gray-100 dark:border-gray-800">
-        <div className="px-4 h-14 flex items-center justify-between gap-3">
+      <header className="sticky top-0 z-10 border-b border-adm-line bg-adm-canvas lg:hidden">
+        <div className="flex h-14 items-center justify-between gap-3 px-4">
           <div className="min-w-0">
-            <p className="text-sm font-bold text-gray-900 dark:text-gray-100">Outlay Admin</p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{payload.email}</p>
+            <Wordmark />
+            <p className="sr-only">Signed in as {payload.email}</p>
           </div>
           <AdminSignOutButton />
         </div>
       </header>
 
-      <main className="lg:pl-60 pb-20 lg:pb-0">
-        <div className="max-w-[1100px] mx-auto p-4 lg:p-8">{children}</div>
+      <main className="pb-20 lg:pb-0 lg:pl-60">
+        <div className="mx-auto max-w-[1120px] px-4 py-6 lg:px-10 lg:py-10">{children}</div>
       </main>
 
       <AdminBottomNav />
+    </div>
+  );
+}
+
+function Wordmark() {
+  return (
+    <div className="flex items-center gap-2.5 px-2">
+      <Image src="/icon-192.png" alt="" width={28} height={28} className="rounded-md" />
+      <span className="text-base font-semibold tracking-tight">Outlay</span>
+      <span className="rounded border border-adm-line-strong px-1.5 py-px text-xs text-adm-muted">Admin</span>
     </div>
   );
 }

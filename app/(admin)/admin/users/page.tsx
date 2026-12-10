@@ -3,6 +3,10 @@ import { listUsers, type AdminUserListItem } from "@/lib/data/adminUsers";
 import { AdminUserListQuerySchema, type AdminUserListQuery } from "@/lib/validation";
 import { formatAdminDate } from "@/lib/adminFormat";
 import UserStatusBadges from "@/components/admin/UserStatusBadges";
+import UserAvatar from "@/components/admin/UserAvatar";
+import Pagination from "@/components/admin/Pagination";
+import { SearchIcon } from "@/components/admin/AdminIcons";
+import { adm } from "@/components/admin/styles";
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -35,105 +39,106 @@ export default async function AdminUsersPage({ searchParams }: { searchParams: S
   const result = await listUsers(query);
 
   return (
-    <div className="space-y-4">
-      <header className="flex items-baseline justify-between">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Users</h1>
-        <p className="text-sm text-gray-500 dark:text-gray-400">{result.total} found</p>
+    <div className="space-y-5">
+      <header className="flex items-baseline justify-between gap-3">
+        <h1 className={adm.pageTitle}>Users</h1>
+        <p className={`${adm.mutedText} tabular-nums`}>{result.total} found</p>
       </header>
 
       {!parsed.success && (
-        <p className="text-xs text-amber-700 dark:text-amber-300">Some filters in the link were invalid and were ignored.</p>
+        <p className="text-sm text-adm-warn">Some filters in the link were invalid and were ignored.</p>
       )}
 
       <FilterForm query={query} />
 
       {result.users.length === 0 ? (
-        <p className="text-sm text-gray-500 dark:text-gray-400 py-12 text-center">No users match these filters.</p>
+        <div className="py-16 text-center">
+          <p className="font-medium text-adm-ink">No users match these filters</p>
+          <p className={`${adm.mutedText} mt-1`}>
+            <Link href="/admin/users" className={adm.link}>
+              Clear the filters
+            </Link>{" "}
+            to see everyone.
+          </p>
+        </div>
       ) : (
         <>
-          <UserCards users={result.users} />
+          <UserList users={result.users} />
           <UserTable users={result.users} />
         </>
       )}
 
-      {result.totalPages > 1 && (
-        <nav aria-label="Pagination" className="flex items-center justify-between text-sm">
-          <PageLink href={pageHref(query, result.page - 1)} disabled={result.page <= 1} label="← Previous" />
-          <span className="text-gray-500 dark:text-gray-400">
-            Page {result.page} of {result.totalPages}
-          </span>
-          <PageLink href={pageHref(query, result.page + 1)} disabled={result.page >= result.totalPages} label="Next →" />
-        </nav>
-      )}
+      <Pagination page={result.page} totalPages={result.totalPages} hrefFor={(page) => pageHref(query, page)} />
     </div>
   );
 }
 
-const selectClass =
-  "rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-2 py-2 text-sm text-gray-700 dark:text-gray-300";
-
 function FilterForm({ query }: { query: AdminUserListQuery }) {
   return (
-    <form method="get" className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-3 flex flex-wrap gap-2">
-      <input
-        type="search"
-        name="q"
-        defaultValue={query.q ?? ""}
-        placeholder="Search email or name"
-        aria-label="Search email or name"
-        maxLength={100}
-        className="flex-1 min-w-[12rem] rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-gray-100"
-      />
-      <select name="status" defaultValue={query.status ?? ""} aria-label="Status" className={selectClass}>
+    <form method="get" className={`${adm.panel} flex flex-wrap items-center gap-2 p-3`}>
+      <div className="relative min-w-[12rem] flex-1">
+        <SearchIcon className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-adm-muted" />
+        <input
+          type="search"
+          name="q"
+          defaultValue={query.q ?? ""}
+          placeholder="Search by email or name"
+          aria-label="Search by email or name"
+          maxLength={100}
+          className={`${adm.input} w-full pl-9`}
+        />
+      </div>
+      <select name="status" defaultValue={query.status ?? ""} aria-label="Status" className={adm.input}>
         <option value="">Any status</option>
         <option value="active">Active</option>
         <option value="disabled">Disabled</option>
       </select>
-      <select name="verified" defaultValue={query.verified ?? ""} aria-label="Email verified" className={selectClass}>
+      <select name="verified" defaultValue={query.verified ?? ""} aria-label="Email verified" className={adm.input}>
         <option value="">Verified or not</option>
         <option value="true">Verified</option>
         <option value="false">Unverified</option>
       </select>
-      <select name="joinedWithinDays" defaultValue={query.joinedWithinDays ?? ""} aria-label="Joined" className={selectClass}>
+      <select name="joinedWithinDays" defaultValue={query.joinedWithinDays ?? ""} aria-label="Joined" className={adm.input}>
         <option value="">Joined any time</option>
         <option value="7">Last 7 days</option>
         <option value="30">Last 30 days</option>
       </select>
-      <select name="sort" defaultValue={query.sort} aria-label="Sort" className={selectClass}>
+      <select name="sort" defaultValue={query.sort} aria-label="Sort" className={adm.input}>
         <option value="newest">Newest signup</option>
         <option value="lastActive">Last active</option>
       </select>
-      <button type="submit" className="rounded-lg bg-violet-600 hover:bg-violet-700 px-4 py-2 text-sm font-semibold text-white">
-        Apply
+      <button type="submit" className={adm.buttonPrimary}>
+        Apply filters
       </button>
-      <Link href="/admin/users" className="rounded-lg px-3 py-2 text-sm text-gray-500 hover:text-gray-800 dark:hover:text-gray-200">
+      <Link href="/admin/users" className={adm.button}>
         Reset
       </Link>
     </form>
   );
 }
 
-/** Phones: one card per user. */
-function UserCards({ users }: { users: AdminUserListItem[] }) {
+/** Phones: one ruled list, one row per user. */
+function UserList({ users }: { users: AdminUserListItem[] }) {
   return (
-    <ul className="md:hidden space-y-2">
+    <ul className={`${adm.panel} divide-y divide-adm-line overflow-hidden md:hidden`}>
       {users.map((u) => (
         <li key={u.id}>
-          <Link
-            href={`/admin/users/${u.id}`}
-            className="block bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-4"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-sm font-semibold text-gray-900 dark:text-gray-100 truncate">{u.name ?? "—"}</p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{u.email}</p>
+          <Link href={`/admin/users/${u.id}`} className={`block p-4 hover:bg-adm-sunken ${adm.focusRing}`}>
+            <div className="flex items-start gap-3">
+              <UserAvatar name={u.name} email={u.email} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="truncate text-sm font-medium text-adm-ink">{u.name ?? u.email}</p>
+                  <UserStatusBadges user={u} />
+                </div>
+                {u.name && <p className="truncate text-xs text-adm-muted">{u.email}</p>}
               </div>
-              <UserStatusBadges user={u} />
             </div>
-            <p className="text-xs text-gray-400 dark:text-gray-500 mt-2">
-              Joined {formatAdminDate(u.createdAt)} · Last active {formatAdminDate(u.lastLoginAt, "never")} ·{" "}
-              {u.expenseCount} expenses
-            </p>
+            <dl className="mt-3 grid grid-cols-3 gap-2 pl-12 text-xs">
+              <Stat label="Joined" value={formatAdminDate(u.createdAt)} />
+              <Stat label="Last active" value={formatAdminDate(u.lastLoginAt, "never")} />
+              <Stat label="Expenses" value={String(u.expenseCount)} />
+            </dl>
           </Link>
         </li>
       ))}
@@ -141,46 +146,49 @@ function UserCards({ users }: { users: AdminUserListItem[] }) {
   );
 }
 
-/** Tablet/desktop: table. */
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <dt className="text-adm-muted">{label}</dt>
+      <dd className="mt-0.5 text-adm-ink tabular-nums">{value}</dd>
+    </div>
+  );
+}
+
+/** Tablet/desktop: ruled table. */
 function UserTable({ users }: { users: AdminUserListItem[] }) {
   return (
-    <div className="hidden md:block bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 overflow-hidden">
+    <div className={`${adm.panel} hidden overflow-hidden md:block`}>
       <table className="w-full text-sm">
-        <thead className="bg-gray-50 dark:bg-gray-800/50 text-xs uppercase tracking-wide text-gray-500 dark:text-gray-400">
+        <thead className="bg-adm-sunken text-xs text-adm-muted">
           <tr>
-            <th className="text-left font-medium px-4 py-3">User</th>
-            <th className="text-left font-medium px-4 py-3">Status</th>
-            <th className="text-left font-medium px-4 py-3">Joined</th>
-            <th className="text-left font-medium px-4 py-3">Last active</th>
-            <th className="text-right font-medium px-4 py-3">Expenses</th>
+            <th scope="col" className="px-4 py-3 text-left font-medium">User</th>
+            <th scope="col" className="px-4 py-3 text-left font-medium">Status</th>
+            <th scope="col" className="px-4 py-3 text-left font-medium">Joined</th>
+            <th scope="col" className="px-4 py-3 text-left font-medium">Last active</th>
+            <th scope="col" className="px-4 py-3 text-right font-medium">Expenses</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+        <tbody className="divide-y divide-adm-line">
           {users.map((u) => (
-            <tr key={u.id} className="hover:bg-gray-50 dark:hover:bg-gray-800/50">
-              <td className="px-4 py-3 max-w-[18rem]">
-                <Link href={`/admin/users/${u.id}`} className="block">
-                  <span className="block font-medium text-gray-900 dark:text-gray-100 truncate">{u.name ?? "—"}</span>
-                  <span className="block text-xs text-gray-500 dark:text-gray-400 truncate">{u.email}</span>
+            <tr key={u.id} className="hover:bg-adm-sunken">
+              <td className="max-w-[20rem] px-4 py-3">
+                <Link href={`/admin/users/${u.id}`} className={`flex items-center gap-3 rounded ${adm.focusRing}`}>
+                  <UserAvatar name={u.name} email={u.email} />
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium text-adm-ink">{u.name ?? u.email}</span>
+                    {u.name && <span className="block truncate text-xs text-adm-muted">{u.email}</span>}
+                  </span>
                 </Link>
               </td>
               <td className="px-4 py-3"><UserStatusBadges user={u} /></td>
-              <td className="px-4 py-3 text-gray-600 dark:text-gray-400 whitespace-nowrap">{formatAdminDate(u.createdAt)}</td>
-              <td className="px-4 py-3 text-gray-600 dark:text-gray-400 whitespace-nowrap">{formatAdminDate(u.lastLoginAt, "never")}</td>
-              <td className="px-4 py-3 text-right text-gray-900 dark:text-gray-100 tabular-nums">{u.expenseCount}</td>
+              <td className="whitespace-nowrap px-4 py-3 text-adm-muted">{formatAdminDate(u.createdAt)}</td>
+              <td className="whitespace-nowrap px-4 py-3 text-adm-muted">{formatAdminDate(u.lastLoginAt, "never")}</td>
+              <td className="px-4 py-3 text-right tabular-nums text-adm-ink">{u.expenseCount}</td>
             </tr>
           ))}
         </tbody>
       </table>
     </div>
-  );
-}
-
-function PageLink({ href, disabled, label }: { href: string; disabled: boolean; label: string }) {
-  if (disabled) return <span className="text-gray-300 dark:text-gray-600">{label}</span>;
-  return (
-    <Link href={href} className="text-violet-600 dark:text-violet-400 font-medium hover:underline">
-      {label}
-    </Link>
   );
 }

@@ -9,6 +9,91 @@
   color-scheme: dark;
 }
 
+/* ── Admin console tokens ────────────────────────────────────────────────
+   Defined on .admin-shell (app/(admin)/layout.tsx) so they never leak into the
+   user app. Light values by default, dark values when <html class="dark">.
+   Text/background pairs are chosen for >= 4.5:1 contrast; bar/accent fills
+   against their surface for >= 3:1. */
+.admin-shell {
+  --adm-canvas: #f5f4f9;
+  --adm-surface: #ffffff;
+  --adm-sunken: #f0eef6;
+  --adm-line: #e4e1ee;
+  --adm-line-strong: #cfcadf;
+  --adm-ink: #1b1830;
+  --adm-muted: #625e7c;
+  --adm-accent: #6d28d9;
+  --adm-accent-fill: #6d28d9;
+  --adm-accent-soft: #eee8fc;
+  --adm-bar: #6d28d9;
+  --adm-danger: #b42318;
+  --adm-danger-fill: #b42318;
+  --adm-danger-soft: #fef3f2;
+  --adm-ok: #067647;
+  --adm-ok-soft: #e7f6ee;
+  --adm-warn: #a8500b;
+  --adm-warn-soft: #fef6e4;
+}
+:root.dark .admin-shell {
+  --adm-canvas: #0f0e16;
+  --adm-surface: #17161f;
+  --adm-sunken: #1f1d2a;
+  --adm-line: #2b2939;
+  --adm-line-strong: #3b3851;
+  --adm-ink: #ecebf6;
+  --adm-muted: #9d99b8;
+  --adm-accent: #b7a1fc;
+  --adm-accent-fill: #7c3aed;
+  --adm-accent-soft: #2a2246;
+  --adm-bar: #8b5cf6;
+  --adm-danger: #fda29b;
+  --adm-danger-fill: #d92d20;
+  --adm-danger-soft: #2a1517;
+  --adm-ok: #6ce9a6;
+  --adm-ok-soft: #11261c;
+  --adm-warn: #fec84b;
+  --adm-warn-soft: #2a2010;
+}
+
+@theme inline {
+  --color-adm-canvas: var(--adm-canvas);
+  --color-adm-surface: var(--adm-surface);
+  --color-adm-sunken: var(--adm-sunken);
+  --color-adm-line: var(--adm-line);
+  --color-adm-line-strong: var(--adm-line-strong);
+  --color-adm-ink: var(--adm-ink);
+  --color-adm-muted: var(--adm-muted);
+  --color-adm-accent: var(--adm-accent);
+  --color-adm-accent-fill: var(--adm-accent-fill);
+  --color-adm-accent-soft: var(--adm-accent-soft);
+  --color-adm-bar: var(--adm-bar);
+  --color-adm-danger: var(--adm-danger);
+  --color-adm-danger-fill: var(--adm-danger-fill);
+  --color-adm-danger-soft: var(--adm-danger-soft);
+  --color-adm-ok: var(--adm-ok);
+  --color-adm-ok-soft: var(--adm-ok-soft);
+  --color-adm-warn: var(--adm-warn);
+  --color-adm-warn-soft: var(--adm-warn-soft);
+}
+
+/* The one non-user-triggered motion in the admin: signup bars rise from the
+   baseline once on load, staggered left to right. */
+@keyframes adm-bar-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+.adm-bar {
+  transform-origin: bottom;
+  animation: adm-bar-rise 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--adm-bar-index, 0) * 30ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .adm-bar {
+    animation: none;
+  }
+}
+
 /* Hide number-input spinner arrows globally */
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button {

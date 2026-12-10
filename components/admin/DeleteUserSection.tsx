@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { adm } from "./styles";
 
 interface Props {
   email: string;
@@ -19,35 +20,53 @@ export default function DeleteUserSection({ email, busy, onDelete }: Props) {
 
   if (!open) {
     return (
-      <button type="button" onClick={() => setOpen(true)}
-        className="text-sm font-medium text-red-600 dark:text-red-400 hover:underline">
-        Delete account permanently…
-      </button>
+      <div className="space-y-3">
+        <div>
+          <p className="text-sm font-medium text-adm-danger">Delete account</p>
+          <p className="mt-0.5 text-xs text-adm-muted">Permanently removes the account and everything in it.</p>
+        </div>
+        <button type="button" onClick={() => setOpen(true)} className={adm.buttonDangerQuiet}>
+          Delete account…
+        </button>
+      </div>
     );
   }
 
   return (
     <form
-      className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50/50 dark:bg-red-500/5 p-4 space-y-2"
-      onSubmit={(e) => { e.preventDefault(); if (matches) onDelete(typed.trim()); }}
+      className="space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (matches) onDelete(typed.trim());
+      }}
     >
-      <p className="text-sm font-semibold text-red-700 dark:text-red-300">Delete this account permanently</p>
-      <p className="text-xs text-red-700/80 dark:text-red-300/80">
+      <p className="text-sm font-medium text-adm-danger">Delete this account permanently</p>
+      <p className="text-xs text-adm-muted">
         Removes the account and all its expenses, categories, transactions, budgets and recurring items.
-        This can&apos;t be undone. To disable access but keep the data, use &quot;Disable account&quot; instead.
+        This can&apos;t be undone. To block access but keep the data, use &quot;Disable account&quot; instead.
       </p>
-      <label htmlFor="confirm-delete-email" className="block text-xs text-gray-700 dark:text-gray-300">
-        Type <span className="font-mono font-semibold">{email}</span> to confirm
+      <label htmlFor="confirm-delete-email" className="block text-sm text-adm-ink">
+        Type <span className="break-all font-semibold">{email}</span> to confirm
       </label>
-      <input id="confirm-delete-email" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off"
-        className="w-full rounded-lg border border-red-200 dark:border-red-900 bg-white dark:bg-gray-900 px-3 py-2 text-sm text-gray-900 dark:text-gray-100" />
+      <input
+        id="confirm-delete-email"
+        value={typed}
+        onChange={(e) => setTyped(e.target.value)}
+        autoComplete="off"
+        className={`${adm.input} w-full`}
+      />
       <div className="flex gap-2">
-        <button type="submit" disabled={busy || !matches}
-          className="rounded-lg bg-red-600 hover:bg-red-700 px-3 py-2 text-sm font-semibold text-white disabled:opacity-50">
+        <button type="submit" disabled={busy || !matches} className={adm.buttonDanger}>
           Delete permanently
         </button>
-        <button type="button" onClick={() => { setOpen(false); setTyped(""); }}
-          className="rounded-lg border border-gray-200 dark:border-gray-700 px-3 py-2 text-sm text-gray-700 dark:text-gray-300">
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(false);
+            setTyped("");
+          }}
+          className={adm.button}
+        >
           Cancel
         </button>
       </div>

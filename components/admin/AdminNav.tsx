@@ -65,7 +65,7 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Desktop: vertical list inside the sidebar. */
+/** Desktop: vertical list inside the dark sidebar. */
 export function AdminSidebarNav() {
   const pathname = usePathname();
   return (
@@ -77,10 +77,10 @@ export function AdminSidebarNav() {
             key={item.href}
             href={item.href}
             aria-current={active ? "page" : undefined}
-            className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
+            className={`relative flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-adm-accent ${
               active
-                ? "bg-violet-50 text-violet-700 dark:bg-violet-500/10 dark:text-violet-300"
-                : "text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-800"
+                ? "bg-adm-accent-soft text-adm-accent before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-adm-accent"
+                : "text-adm-muted hover:bg-adm-sunken hover:text-adm-ink"
             }`}
           >
             {item.icon}
@@ -98,7 +98,7 @@ export function AdminBottomNav() {
   return (
     <nav
       aria-label="Admin"
-      className="lg:hidden fixed bottom-0 inset-x-0 z-20 bg-white dark:bg-gray-900 border-t border-gray-100 dark:border-gray-800 pb-[env(safe-area-inset-bottom)]"
+      className="fixed inset-x-0 bottom-0 z-20 border-t border-adm-line bg-adm-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <div className="flex">
         {NAV_ITEMS.map((item) => {
@@ -108,8 +108,10 @@ export function AdminBottomNav() {
               key={item.href}
               href={item.href}
               aria-current={active ? "page" : undefined}
-              className={`flex-1 flex flex-col items-center gap-0.5 py-2 text-xs font-medium ${
-                active ? "text-violet-600 dark:text-violet-400" : "text-gray-400 dark:text-gray-500"
+              className={`relative flex flex-1 flex-col items-center gap-0.5 py-2.5 text-xs font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-adm-accent ${
+                active
+                  ? "text-adm-accent before:absolute before:top-0 before:h-0.5 before:w-10 before:rounded-b before:bg-adm-accent"
+                  : "text-adm-muted"
               }`}
             >
               {item.icon}
