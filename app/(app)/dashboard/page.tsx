@@ -5,8 +5,9 @@ import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import Expense from "@/models/Expense";
 import Link from "next/link";
-import LogoutButton from "@/components/LogoutButton";
-import MonthSummary from "@/components/MonthSummary";
+import AccountLink from "@/components/month/AccountLink";
+import CategoryBreakdown from "@/components/month/CategoryBreakdown";
+import MonthHero from "@/components/month/MonthHero";
 import ExpenseList from "@/components/ExpenseList";
 import RecurringLoggedBanner from "@/components/RecurringLoggedBanner";
 import GettingStartedChecklist from "@/components/GettingStartedChecklist";
@@ -41,34 +42,33 @@ export default async function DashboardPage() {
   const isNewUser = !hasAnyExpense;
 
   return (
-    <main className="min-h-screen bg-gray-50 dark:bg-gray-950 p-4">
-      <div className="max-w-lg mx-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between py-4 mb-3">
-          <div>
-            <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">
-              {user.name ? `Hi, ${user.name}` : "Dashboard"}
-            </h1>
-            <Link
-              href={`/month/${month}`}
-              className="text-sm text-violet-500 dark:text-violet-400 hover:underline"
-            >
-              {monthLabel(month)} →
-            </Link>
-          </div>
-          <LogoutButton />
+    <main className="min-h-screen bg-app-canvas">
+      <h1 className="sr-only">Dashboard</h1>
+      <MonthHero
+        month={month}
+        currency={currency}
+        initialSummary={summary}
+        initialExpenses={expenses}
+        isNewUser={isNewUser}
+      >
+        <div className="flex items-center justify-between">
+          <Link href={`/month/${month}`} className="flex min-h-11 items-center gap-1 text-base font-semibold">
+            {monthLabel(month)}
+            <span aria-hidden="true" className="text-app-hero-muted">›</span>
+          </Link>
+          <AccountLink name={user.name} email={user.email} avatarUrl={user.avatarUrl} />
         </div>
+      </MonthHero>
 
+      <div className="mx-auto max-w-lg px-6 pt-6">
         {/* Auto-log notice — appears when recurring entries were generated on this open */}
         <RecurringLoggedBanner />
 
         {/* Dismissible first-run guide — only ever shown to accounts with zero expenses ever */}
         {isNewUser && <GettingStartedChecklist />}
 
-        {/* Monthly summary: total + donut + category bars */}
-        <MonthSummary month={month} currency={currency} initialData={summary} isNewUser={isNewUser} />
+        <CategoryBreakdown month={month} currency={currency} initialSummary={summary} />
 
-        {/* Expense list grouped by day */}
         <ExpenseList
           month={month}
           currency={currency}

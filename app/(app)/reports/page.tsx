@@ -4,7 +4,8 @@ import { verifyJWT } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import { currentYear } from "@/lib/format";
-import YearlyReport from "@/components/YearlyReport";
+import { getYearlySummary } from "@/lib/data/summary";
+import YearReport from "@/components/reports/YearReport";
 
 export default async function ReportsPage() {
   const cookieStore = await cookies();
@@ -13,20 +14,14 @@ export default async function ReportsPage() {
   if (!payload) redirect("/login");
 
   await connectDB();
-  const user = await User.findById(payload.sub).select("currency").lean();
-
-  const year = currentYear();
-  const currency = user?.currency ?? "INR";
+  const [user, summary] = await Promise.all([
+    User.findById(payload.sub).select("currency").lean(),
+    getYearlySummary(payload.sub, currentYear()),
+  ]);
 
   return (
-    <main className="min-h-screen bg-gray-50 dark:bg-gray-950 p-4">
-      <div className="max-w-lg mx-auto">
-        <div className="py-4 mb-3">
-          <h1 className="text-xl font-bold text-gray-900 dark:text-gray-100">Reports</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">Yearly spending overview</p>
-        </div>
-        <YearlyReport initialYear={year} currency={currency} />
-      </div>
+    <main className="min-h-screen bg-app-canvas">
+      <YearReport initialData={summary} currency={user?.currency ?? "INR"} />
     </main>
   );
 }

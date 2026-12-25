@@ -20,6 +20,6 @@ export async function enterAmount(page: Page, amount: string) {
 
 export async function backspaceAmount(page: Page, times: number) {
   for (let i = 0; i < times; i++) {
-    await page.getByRole("button", { name: "⌫", exact: true }).click();
+    await page.getByRole("button", { name: "Delete last digit" }).click();
   }
 }

@@ -9,6 +9,54 @@
   color-scheme: dark;
 }
 
+/* ── User app tokens ─────────────────────────────────────────────────────
+   Defined on .app-shell (app/(app)/layout.tsx), same approach as the admin
+   console below. Screens move onto these one at a time; ones not redesigned
+   yet still use Tailwind's gray/violet classes directly.
+   The hero stays dark in both themes, so most of its tokens are set once.
+   Text/background pairs are chosen for >= 4.5:1 contrast. */
+.app-shell {
+  --app-canvas: #ffffff;
+  --app-surface: #ffffff;
+  --app-field: #f4f2f9;
+  --app-line: #e7e3f0;
+  --app-ink: #21143a;
+  --app-muted: #675d7c;
+  --app-accent: #5a31b0;
+  --app-accent-fill: #5a31b0;
+  --app-accent-soft: #eee9fa;
+  --app-hero: #2a1a4a;
+  --app-hero-ink: #ffffff;
+  --app-hero-muted: #d6cbef;
+  --app-hero-line: #d2beff;
+  --app-hero-area: #3b2763;
+  --app-hero-pace: #8d78bd;
+  --app-hero-control: #43306b;
+  --app-hero-alert: #ffb8a8;
+  --app-danger: #b42318;
+  --app-danger-fill: #b42318;
+  --app-danger-soft: #fef3f2;
+  --app-warn: #a8500b;
+  --app-warn-soft: #fef6e4;
+}
+:root.dark .app-shell {
+  --app-canvas: #140f1e;
+  --app-surface: #1e172c;
+  --app-field: #271f38;
+  --app-line: #332a47;
+  --app-ink: #f1edf8;
+  --app-muted: #aba0c2;
+  --app-accent: #c3aaff;
+  --app-accent-fill: #6f45cc;
+  --app-accent-soft: #2f2249;
+  --app-hero: #251840;
+  --app-danger: #fda29b;
+  --app-danger-fill: #d92d20;
+  --app-danger-soft: #2a1517;
+  --app-warn: #fec84b;
+  --app-warn-soft: #2a2010;
+}
+
 /* ── Admin console tokens ────────────────────────────────────────────────
    Defined on .admin-shell (app/(admin)/layout.tsx) so they never leak into the
    user app. Light values by default, dark values when <html class="dark">.
@@ -56,6 +104,29 @@
 }
 
 @theme inline {
+  --font-app: var(--font-manrope), system-ui, sans-serif;
+  --color-app-canvas: var(--app-canvas);
+  --color-app-surface: var(--app-surface);
+  --color-app-field: var(--app-field);
+  --color-app-line: var(--app-line);
+  --color-app-ink: var(--app-ink);
+  --color-app-muted: var(--app-muted);
+  --color-app-accent: var(--app-accent);
+  --color-app-accent-fill: var(--app-accent-fill);
+  --color-app-accent-soft: var(--app-accent-soft);
+  --color-app-hero: var(--app-hero);
+  --color-app-hero-ink: var(--app-hero-ink);
+  --color-app-hero-muted: var(--app-hero-muted);
+  --color-app-hero-line: var(--app-hero-line);
+  --color-app-hero-area: var(--app-hero-area);
+  --color-app-hero-pace: var(--app-hero-pace);
+  --color-app-hero-control: var(--app-hero-control);
+  --color-app-hero-alert: var(--app-hero-alert);
+  --color-app-danger: var(--app-danger);
+  --color-app-danger-fill: var(--app-danger-fill);
+  --color-app-danger-soft: var(--app-danger-soft);
+  --color-app-warn: var(--app-warn);
+  --color-app-warn-soft: var(--app-warn-soft);
   --color-adm-canvas: var(--adm-canvas);
   --color-adm-surface: var(--adm-surface);
   --color-adm-sunken: var(--adm-sunken);

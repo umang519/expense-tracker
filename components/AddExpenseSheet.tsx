@@ -283,113 +283,115 @@ export default function AddExpenseSheet({ isOpen, onClose, initialExpense }: Pro
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black/50 z-50 flex items-end" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end bg-black/60" onClick={onClose}>
       <div
-        className="w-full bg-white dark:bg-gray-900 rounded-t-2xl max-h-[92vh] overflow-y-auto max-w-lg mx-auto"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="expense-sheet-title"
+        className="mx-auto flex max-h-[94dvh] w-full max-w-lg flex-col rounded-t-[28px] bg-app-surface text-app-ink"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-5 pt-5 pb-2">
-          <h2 className="text-lg font-bold text-gray-900 dark:text-gray-100">
-            {isEdit ? "Edit Expense" : "Add Expense"}
+        <div className="flex shrink-0 items-center justify-between pl-5 pr-2.5 pt-3">
+          <h2 id="expense-sheet-title" className="text-lg font-semibold">
+            {isEdit ? "Edit expense" : "Add expense"}
           </h2>
           <button
+            type="button"
             onClick={onClose}
-            className="text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 text-xl leading-none p-1"
+            className="flex h-11 w-11 items-center justify-center text-app-muted"
             aria-label="Close"
           >
-            ✕
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
           </button>
         </div>
 
-        {/* Quick-fill chips */}
-        {!isEdit && quickFills.length > 0 && (
-          <div className="px-5 pb-3">
-            <p className="text-[11px] font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-2">Repeat recent</p>
-            <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
-              {quickFills.map((exp) => (
+        {/* Only the details scroll; the keypad and save buttons stay in reach
+            however many categories there are. */}
+        <div className="min-h-0 space-y-4 overflow-y-auto px-5 pb-4">
+          <p
+            aria-live="polite"
+            data-testid="expense-amount"
+            className={`text-[3.5rem] font-semibold leading-tight tracking-[-0.03em] tabular-nums ${amount ? "" : "text-app-muted"}`}
+          >
+            {symbol}{amount || "0"}
+          </p>
+
+          {!isEdit && quickFills.length > 0 && (
+            <div>
+              <p className="mb-1.5 text-[13px] text-app-muted">Repeat a recent one</p>
+              <div className="-mx-5 flex gap-2 overflow-x-auto px-5 [scrollbar-width:none]">
+                {quickFills.map((exp) => (
+                  <button
+                    key={exp._id}
+                    type="button"
+                    onClick={() => applyQuickFill(exp)}
+                    className="flex h-11 max-w-56 shrink-0 select-none items-center gap-1.5 rounded-2xl border border-app-line px-3.5 text-sm active:bg-app-field"
+                  >
+                    <span className="font-semibold">{symbol}{exp.amount}</span>
+                    <span className="truncate text-app-muted">{exp.note || exp.categoryId.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div role="group" aria-label="Category" className="flex flex-wrap gap-1.5">
+            {sortedCategories.map((cat) => {
+              const selected = categoryId === cat._id;
+              return (
                 <button
-                  key={exp._id}
+                  key={cat._id}
                   type="button"
-                  onClick={() => applyQuickFill(exp)}
-                  className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-gray-200 dark:border-gray-700 text-xs text-gray-700 dark:text-gray-300 hover:border-violet-300 dark:hover:border-violet-700 hover:bg-violet-50 dark:hover:bg-violet-500/10 active:bg-violet-100 transition-colors select-none"
+                  aria-pressed={selected}
+                  onClick={() => setCategoryId(cat._id)}
+                  className={`flex h-11 select-none items-center gap-1.5 rounded-2xl px-3 text-sm font-semibold transition-colors ${
+                    selected ? "bg-app-ink text-app-surface" : "bg-app-field text-app-ink"
+                  }`}
                 >
-                  <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: exp.categoryId.color }} />
-                  <span className="font-semibold">{symbol}{exp.amount}</span>
-                  <span className="text-gray-400 dark:text-gray-500">{exp.categoryId.name}{exp.note ? ` · ${exp.note}` : ""}</span>
+                  <span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ backgroundColor: cat.color }} />
+                  {cat.name}
                 </button>
-              ))}
+              );
+            })}
+          </div>
+
+          <div className="flex gap-2">
+            <div className="flex-1">
+              <label htmlFor="expense-date" className="mb-1 block text-[13px] text-app-muted">Date</label>
+              <input
+                id="expense-date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                // The browser's own calendar icon is stretched, invisible, over the
+                // whole field: it's unreadable in dark mode, and this way a tap
+                // anywhere opens the picker.
+                className="relative h-11 w-full rounded-2xl bg-app-field px-3 text-sm focus:outline-none focus:ring-2 focus:ring-app-accent [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:opacity-0"
+              />
+            </div>
+            <div className="flex-1">
+              <label htmlFor="expense-note" className="mb-1 block text-[13px] text-app-muted">Note (optional)</label>
+              <input
+                id="expense-note"
+                type="text"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                maxLength={200}
+                placeholder="e.g. lunch…"
+                className="h-11 w-full rounded-2xl bg-app-field px-3 text-sm placeholder:text-app-muted focus:outline-none focus:ring-2 focus:ring-app-accent"
+              />
             </div>
           </div>
-        )}
 
-        {/* Amount display */}
-        <div className="px-5 pb-3 text-center">
-          <div className={`text-4xl font-bold tracking-tight transition-colors ${amount ? "text-gray-900 dark:text-gray-100" : "text-gray-300 dark:text-gray-600"}`}>
-            {symbol}{amount || "0"}
-          </div>
-        </div>
+          {error && (
+            <p role="alert" className="rounded-2xl bg-app-danger-soft px-4 py-2.5 text-sm text-app-danger">{error}</p>
+          )}
 
-        {/* Category */}
-        <div className="px-5 pb-3">
-          <p className="text-[11px] font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-2">Category</p>
-          <div className="flex flex-wrap gap-2">
-            {sortedCategories.map((cat) => (
-              <button
-                key={cat._id}
-                type="button"
-                onClick={() => setCategoryId(cat._id)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm border transition-colors select-none ${
-                  categoryId === cat._id
-                    ? "border-transparent text-white font-medium"
-                    : "border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:border-gray-300 dark:hover:border-gray-600"
-                }`}
-                style={categoryId === cat._id ? { backgroundColor: cat.color } : {}}
-              >
-                <span className="w-2 h-2 rounded-full" style={{ backgroundColor: cat.color }} />
-                {cat.name}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Date + Note side by side */}
-        <div className="px-5 pb-3 flex gap-3">
-          <div className="flex-1">
-            <label className="block text-[11px] font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-1">Date</label>
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
-            />
-          </div>
-          <div className="flex-1">
-            <label className="block text-[11px] font-medium text-gray-400 dark:text-gray-500 uppercase tracking-wide mb-1">
-              Note <span className="normal-case font-normal">(optional)</span>
-            </label>
-            <input
-              type="text"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              maxLength={200}
-              placeholder="e.g. lunch…"
-              className="w-full px-3 py-2 rounded-xl border border-gray-200 dark:border-gray-700 text-sm text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent"
-            />
-          </div>
-        </div>
-
-        {error && (
-          <div className="px-5 pb-2">
-            <p className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 rounded-lg px-3 py-2">{error}</p>
-          </div>
-        )}
-
-        {/* Merge prompt */}
-        {mergeCandidate && (
-          <div className="px-5 pb-3">
-            <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-800 rounded-xl px-4 py-3">
-              <p className="text-sm font-medium text-amber-800 dark:text-amber-300 mb-2.5">
+          {mergeCandidate && (
+            <div role="alert" className="rounded-2xl bg-app-warn-soft p-4">
+              <p className="mb-3 text-sm font-medium text-app-warn">
                 {symbol}{mergeCandidate.amount} {mergeCandidate.categoryId.name} already logged on this date
               </p>
               <div className="flex gap-2">
@@ -405,9 +407,9 @@ export default function AddExpenseSheet({ isOpen, onClose, initialExpense }: Pro
                       note: mergeCandidate.note,
                     })
                   }
-                  className="flex-1 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-sm font-medium transition-colors disabled:opacity-50"
+                  className="h-11 flex-1 rounded-2xl bg-app-ink text-sm font-semibold text-app-surface disabled:opacity-50"
                 >
-                  {mergeMutation.isPending ? "Merging…" : `Merge → ${symbol}${mergeCandidate.amount + (parseFloat(amount) || 0)}`}
+                  {mergeMutation.isPending ? "Merging…" : `Merge into ${symbol}${mergeCandidate.amount + (parseFloat(amount) || 0)}`}
                 </button>
                 <button
                   type="button"
@@ -417,52 +419,50 @@ export default function AddExpenseSheet({ isOpen, onClose, initialExpense }: Pro
                     keepOpenRef.current = false;
                     addMutation.mutate({ date, categoryId, amount: parseFloat(amount), note: note.trim() });
                   }}
-                  className="flex-1 py-2 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 text-sm font-medium hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors disabled:opacity-50"
+                  className="h-11 flex-1 rounded-2xl border border-app-line bg-app-surface text-sm font-semibold disabled:opacity-50"
                 >
                   Keep separate
                 </button>
               </div>
             </div>
-          </div>
-        )}
-
-        {/* Numeric keypad */}
-        <div className="grid grid-cols-3 border-t border-gray-100 dark:border-gray-800">
-          {KEYS.map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => handleKey(key)}
-              className={`py-2.5 text-lg font-medium transition-colors select-none active:bg-gray-100
-                ${key === "⌫" ? "text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300" : "text-gray-800 dark:text-gray-100 hover:bg-gray-50 dark:hover:bg-gray-800"}
-                border-b border-r border-gray-100 dark:border-gray-800 last:border-r-0
-              `}
-            >
-              {key}
-            </button>
-          ))}
+          )}
         </div>
 
-        {/* Action buttons */}
-        <div className="px-5 pt-3 pb-8 space-y-2">
-          {!isEdit && (
+        <div className="shrink-0 px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+          <div className="grid grid-cols-3 gap-1">
+            {KEYS.map((key) => (
+              <button
+                key={key}
+                type="button"
+                aria-label={key === "⌫" ? "Delete last digit" : undefined}
+                onClick={() => handleKey(key)}
+                className="h-[3.25rem] select-none rounded-2xl text-2xl font-medium transition-colors active:bg-app-field"
+              >
+                {key}
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-3 flex gap-2">
+            {!isEdit && (
+              <button
+                type="button"
+                onClick={() => handleSave(true)}
+                disabled={isPending}
+                className="h-[3.25rem] flex-1 rounded-2xl border border-app-accent text-[15px] font-semibold text-app-accent disabled:opacity-50"
+              >
+                Save and add more
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => handleSave(true)}
+              onClick={() => handleSave(false)}
               disabled={isPending}
-              className="w-full py-3 rounded-xl border-2 border-violet-200 dark:border-violet-800 text-violet-600 dark:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-500/10 text-sm font-medium transition-colors disabled:opacity-50"
+              className="h-[3.25rem] flex-1 rounded-2xl bg-app-accent-fill text-[15px] font-semibold text-white disabled:opacity-60"
             >
-              Save &amp; add another
+              {isPending ? "Saving…" : isEdit ? "Save changes" : "Add expense"}
             </button>
-          )}
-          <button
-            type="button"
-            onClick={() => handleSave(false)}
-            disabled={isPending}
-            className="w-full bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white font-medium py-3 rounded-xl transition-colors text-base"
-          >
-            {isPending ? "Saving…" : isEdit ? "Save Changes" : "Add Expense"}
-          </button>
+          </div>
         </div>
       </div>
     </div>

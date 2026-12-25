@@ -518,6 +518,22 @@ competitor.
 No new work. Kept only as a pointer to `PRODUCTIZATION_PLAN.md`'s "where billing/gating would plug in"
 notes — revisit only if the open-source decision changes.
 
+### Phase 29 — "Month curve" redesign — in progress
+
+Calm, premium redesign of the user app ahead of a Play Store release (the PWA wrapped as a Trusted
+Web Activity, no native rewrite). Done screen by screen, with no API or business-logic changes.
+(Phase 28 is reserved for `docs/SMS_AUTO_IMPORT_PLAN.md`.)
+
+- [x] Design tokens (`.app-shell` in `app/globals.css`) and Manrope font
+- [x] Dashboard and month pages: `components/month/`, with the pace maths in `lib/monthPace.ts`
+- [x] Add/edit expense sheet, expense list
+- [x] Bottom bar: add button in the centre; Settings (and sign out) via the dashboard profile circle
+- [x] Reports (`components/reports/`) and a shareable monthly recap image (`components/recap/`);
+      amounts are left off the image unless the user turns them on
+- [ ] Transactions, categories, recurring
+- [ ] Settings, then login/register and the landing page
+- [ ] App icon, theme colour and splash to match
+
 ---
 
 ## 8. Security Checklist (keep enforcing)

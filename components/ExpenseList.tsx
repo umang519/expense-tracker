@@ -6,6 +6,7 @@ import type { PopulatedExpense, Category } from "@/lib/types";
 import { formatAmount } from "@/lib/format";
 import { clientFetch } from "@/lib/client-fetch";
 import { dequeue } from "@/lib/offlineQueue";
+import { useMonthExpenses } from "./month/useMonthData";
 import AddExpenseSheet from "./AddExpenseSheet";
 
 function formatDate(iso: string) {
@@ -13,17 +14,16 @@ function formatDate(iso: string) {
   return d.toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
 }
 
-async function fetchExpenses(month: string): Promise<PopulatedExpense[]> {
-  const res = await clientFetch(`/api/expenses?month=${month}`);
-  if (!res.ok) throw new Error("Failed to load expenses");
-  return (await res.json()).expenses;
-}
-
 async function fetchCategories(): Promise<Category[]> {
   const res = await clientFetch("/api/categories");
   if (!res.ok) throw new Error("Failed to load categories");
   return (await res.json()).categories;
 }
+
+// Row menu height at its tallest (the delete confirmation) plus the bottom bar.
+// With less room than this below the ⋮ button, the menu opens upward instead
+// of ending up behind the bar.
+const MENU_CLEARANCE_PX = 200;
 
 interface Props {
   month: string;
@@ -34,11 +34,7 @@ interface Props {
 
 export default function ExpenseList({ month, currency = "INR", initialExpenses, initialCategories }: Props) {
   const qc = useQueryClient();
-  const { data: expenses = [], isLoading, isError } = useQuery({
-    queryKey: ["expenses", month],
-    queryFn: () => fetchExpenses(month),
-    initialData: initialExpenses,
-  });
+  const { data: expenses = [], isLoading, isError } = useMonthExpenses(month, initialExpenses);
 
   const { data: categories = [] } = useQuery({
     queryKey: ["categories"],
@@ -52,6 +48,7 @@ export default function ExpenseList({ month, currency = "INR", initialExpenses, 
   const [filterNote, setFilterNote] = useState("");
 
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
+  const [menuOpensUp, setMenuOpensUp] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [editExpense, setEditExpense] = useState<PopulatedExpense | null>(null);
   const [undoExpense, setUndoExpense] = useState<PopulatedExpense | null>(null);
@@ -183,9 +180,9 @@ export default function ExpenseList({ month, currency = "INR", initialExpenses, 
 
   if (isLoading) {
     return (
-      <div className="space-y-2 mt-2">
+      <div className="space-y-2">
         {[1, 2, 3].map((i) => (
-          <div key={i} className="h-14 bg-gray-100 dark:bg-gray-800 rounded-xl animate-pulse" />
+          <div key={i} className="h-12 animate-pulse rounded-xl bg-app-field motion-reduce:animate-none" />
         ))}
       </div>
     );
@@ -193,8 +190,8 @@ export default function ExpenseList({ month, currency = "INR", initialExpenses, 
 
   if (isError) {
     return (
-      <div className="bg-white dark:bg-gray-900 rounded-2xl border border-red-100 dark:border-red-900/50 p-6 text-center mt-2">
-        <p className="text-sm text-red-500 dark:text-red-400">Could not load expenses. Try refreshing.</p>
+      <div className="rounded-2xl bg-app-danger-soft p-6 text-center">
+        <p className="text-sm text-app-danger">Could not load expenses. Try refreshing.</p>
       </div>
     );
   }
@@ -222,19 +219,20 @@ export default function ExpenseList({ month, currency = "INR", initialExpenses, 
       {/* Empty month — rendered inline (not an early return) so the undo and
           error toasts below still show after deleting the last expense. */}
       {expenses.length === 0 && (
-        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-8 text-center mt-2">
-          <p className="text-gray-400 dark:text-gray-500 text-sm">No expenses this month yet.</p>
-          <p className="text-gray-300 dark:text-gray-600 text-xs mt-1">Tap + to add your first expense.</p>
+        <div className="rounded-2xl bg-app-field px-6 py-8 text-center">
+          <p className="text-sm font-semibold text-app-ink">No expenses in this month</p>
+          <p className="mt-1 text-sm text-app-muted">Tap + to add one. It shows up here, grouped by day.</p>
         </div>
       )}
 
       {/* Filter bar */}
       {expenses.length > 0 && (
-      <div className="flex items-center gap-2 mt-2 mb-1">
+      <div className="mb-4 flex items-center gap-2">
         <select
           value={filterCategoryId}
           onChange={(e) => setFilterCategoryId(e.target.value)}
-          className="flex-1 min-w-0 text-xs border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1.5 bg-white dark:bg-gray-900 text-gray-600 dark:text-gray-400 focus:outline-none focus:ring-1 focus:ring-violet-400"
+          className="h-11 flex-1 min-w-0 rounded-xl bg-app-field px-3 text-sm text-app-ink focus:outline-none focus:ring-2 focus:ring-app-accent"
+          aria-label="Filter by category"
         >
           <option value="">All categories</option>
           {categories.map((c) => (
@@ -249,16 +247,18 @@ export default function ExpenseList({ month, currency = "INR", initialExpenses, 
           placeholder="Search notes…"
           value={filterNote}
           onChange={(e) => setFilterNote(e.target.value)}
-          className="flex-1 min-w-0 text-xs border border-gray-200 dark:border-gray-700 rounded-lg px-2 py-1.5 bg-white dark:bg-gray-900 placeholder-gray-300 dark:placeholder-gray-600 text-gray-600 dark:text-gray-400 focus:outline-none focus:ring-1 focus:ring-violet-400"
+          className="h-11 flex-1 min-w-0 rounded-xl bg-app-field px-3 text-sm text-app-ink placeholder:text-app-muted focus:outline-none focus:ring-2 focus:ring-app-accent"
+          aria-label="Search notes"
         />
 
         <a
           href={exportUrl()}
           download
           title="Download CSV"
-          className="flex-shrink-0 flex items-center justify-center w-8 h-[30px] border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-400 dark:text-gray-500 hover:text-violet-600 dark:hover:text-violet-400 hover:border-violet-300 dark:hover:border-violet-700 transition-colors"
+          aria-label="Download CSV"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-app-field text-app-muted transition-colors hover:text-app-accent"
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
             <polyline points="7 10 12 15 17 10" />
             <line x1="12" y1="15" x2="12" y2="3" />
@@ -269,56 +269,49 @@ export default function ExpenseList({ month, currency = "INR", initialExpenses, 
 
       {/* No-results state when filters are active */}
       {filtered.length === 0 && hasFilters && (
-        <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 p-8 text-center mt-2">
-          <p className="text-gray-400 dark:text-gray-500 text-sm">No expenses match your filters.</p>
+        <div className="rounded-2xl bg-app-field px-6 py-8 text-center">
+          <p className="text-sm text-app-muted">No expenses match your filters.</p>
           <button
             onClick={() => { setFilterCategoryId(""); setFilterNote(""); }}
-            className="mt-2 text-xs text-violet-500 dark:text-violet-400 hover:text-violet-700 dark:hover:text-violet-300"
+            className="mt-1 min-h-11 text-sm font-semibold text-app-accent"
           >
             Clear filters
           </button>
         </div>
       )}
 
-      <div className="space-y-4 mt-2">
+      <div className="space-y-5 pb-6">
         {sortedDays.map((day) => {
           const dayExpenses = groups[day];
           const dayTotal = dayExpenses.reduce((s, e) => s + e.amount, 0);
 
           return (
             <div key={day}>
-              <div className="flex items-center justify-between px-1 mb-1">
-                <span className="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-wide">
-                  {formatDate(day)}
-                </span>
-                <span className="text-xs text-gray-400 dark:text-gray-500">
-                  {formatAmount(dayTotal, currency)}
-                </span>
+              <div className="flex items-center justify-between text-[13px] text-app-muted">
+                <h2 className="font-semibold">{formatDate(day)}</h2>
+                <span className="tabular-nums">{formatAmount(dayTotal, currency)}</span>
               </div>
 
-              <ul className="space-y-1">
+              <ul>
                 {dayExpenses.map((expense) => (
                   <li
                     key={expense._id}
-                    className="bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 flex items-center gap-3 px-4 py-3"
+                    className="flex min-h-14 items-center gap-3 py-1.5"
                   >
                     <span
-                      className="w-3 h-3 rounded-full flex-shrink-0"
+                      aria-hidden="true"
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
                       style={{ backgroundColor: expense.categoryId.color }}
                     />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
-                          {expense.categoryId.name}
-                        </span>
-                        {expense.note && (
-                          <span className="text-xs text-gray-400 dark:text-gray-500 truncate">
-                            {expense.note}
-                          </span>
-                        )}
-                      </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-[15px] font-semibold text-app-ink">
+                        {expense.note || expense.categoryId.name}
+                      </p>
+                      {expense.note && (
+                        <p className="truncate text-[13px] text-app-muted">{expense.categoryId.name}</p>
+                      )}
                     </div>
-                    <span className="text-sm font-semibold text-gray-800 dark:text-gray-100 flex-shrink-0">
+                    <span className="shrink-0 text-[15px] font-semibold tabular-nums text-app-ink">
                       {formatAmount(expense.amount, currency)}
                     </span>
 
@@ -330,11 +323,13 @@ export default function ExpenseList({ month, currency = "INR", initialExpenses, 
                             setActiveMenuId(null);
                             setConfirmDeleteId(null);
                           } else {
+                            const { bottom } = e.currentTarget.getBoundingClientRect();
+                            setMenuOpensUp(window.innerHeight - bottom < MENU_CLEARANCE_PX);
                             setActiveMenuId(expense._id);
                             setConfirmDeleteId(null);
                           }
                         }}
-                        className="text-gray-300 dark:text-gray-600 hover:text-gray-500 dark:hover:text-gray-400 w-7 h-7 flex items-center justify-center rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800 text-lg leading-none"
+                        className="-mr-4 flex h-11 w-9 items-center justify-center rounded-lg text-lg leading-none text-app-muted"
                         aria-label="More options"
                         title="More options"
                       >
@@ -343,18 +338,18 @@ export default function ExpenseList({ month, currency = "INR", initialExpenses, 
 
                       {activeMenuId === expense._id && (
                         <div
-                          className="absolute right-0 top-8 bg-white dark:bg-gray-900 rounded-xl border border-gray-100 dark:border-gray-800 shadow-lg z-10 min-w-[160px] py-1"
+                          className={`absolute right-0 ${menuOpensUp ? "bottom-10" : "top-10"} rounded-2xl border border-app-line bg-app-surface shadow-lg z-10 min-w-[184px] py-1`}
                           onClick={(e) => e.stopPropagation()}
                         >
                           {confirmDeleteId === expense._id ? (
                             <div className="px-3 py-2.5">
-                              <p className="text-xs font-medium text-gray-700 dark:text-gray-300 mb-2.5">
+                              <p className="mb-2.5 text-sm font-medium text-app-ink">
                                 Delete this expense?
                               </p>
                               <div className="flex gap-2">
                                 <button
                                   onClick={() => handleDeleteConfirmed(expense)}
-                                  className="flex-1 py-1.5 bg-red-500 text-white text-xs rounded-lg font-medium hover:bg-red-600"
+                                  className="h-10 flex-1 rounded-xl bg-app-danger-fill text-sm font-semibold text-white"
                                 >
                                   Delete
                                 </button>
@@ -363,7 +358,7 @@ export default function ExpenseList({ month, currency = "INR", initialExpenses, 
                                     setConfirmDeleteId(null);
                                     setActiveMenuId(null);
                                   }}
-                                  className="flex-1 py-1.5 border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 text-xs rounded-lg hover:bg-gray-50 dark:hover:bg-gray-800"
+                                  className="h-10 flex-1 rounded-xl border border-app-line text-sm text-app-ink"
                                 >
                                   Cancel
                                 </button>
@@ -376,14 +371,14 @@ export default function ExpenseList({ month, currency = "INR", initialExpenses, 
                                   setEditExpense(expense);
                                   setActiveMenuId(null);
                                 }}
-                                className="w-full text-left px-4 py-2.5 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800 flex items-center gap-2.5"
+                                className="w-full text-left px-4 py-2.5 text-sm text-app-ink hover:bg-app-field flex items-center gap-2.5"
                               >
                                 <span className="text-base leading-none">✎</span>
                                 Edit
                               </button>
                               <button
                                 onClick={() => setConfirmDeleteId(expense._id)}
-                                className="w-full text-left px-4 py-2.5 text-sm text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 flex items-center gap-2.5"
+                                className="w-full text-left px-4 py-2.5 text-sm text-app-danger hover:bg-app-danger-soft flex items-center gap-2.5"
                               >
                                 <span className="text-base leading-none">✕</span>
                                 Delete
@@ -408,12 +403,12 @@ export default function ExpenseList({ month, currency = "INR", initialExpenses, 
       />
 
       {undoExpense && (
-        <div className="fixed bottom-20 left-4 right-4 z-50 flex items-center gap-3 bg-gray-800 text-white text-sm px-4 py-3 rounded-xl shadow-lg max-w-lg mx-auto">
+        <div className="fixed bottom-24 left-4 right-4 z-50 flex items-center gap-3 bg-app-hero text-app-hero-ink text-sm px-4 py-3 rounded-xl shadow-lg max-w-lg mx-auto">
           <span className="flex-1">Expense deleted</span>
           <button
             onClick={handleUndo}
             disabled={deleteMutation.isPending}
-            className="text-violet-300 font-semibold hover:text-violet-200 py-0.5 px-2 rounded disabled:opacity-50"
+            className="text-app-hero-line font-semibold py-0.5 px-2 rounded disabled:opacity-50"
           >
             Undo
           </button>
@@ -421,7 +416,7 @@ export default function ExpenseList({ month, currency = "INR", initialExpenses, 
       )}
 
       {deleteError && (
-        <div className="fixed bottom-20 left-4 right-4 z-50 flex items-center gap-3 bg-red-600 text-white text-sm px-4 py-3 rounded-xl shadow-lg max-w-lg mx-auto">
+        <div className="fixed bottom-24 left-4 right-4 z-50 flex items-center gap-3 bg-app-danger-fill text-white text-sm px-4 py-3 rounded-xl shadow-lg max-w-lg mx-auto">
           <span className="flex-1">{deleteError}</span>
           <button onClick={() => setDeleteError("")} className="font-semibold hover:opacity-80 py-0.5 px-2 rounded">✕</button>
         </div>
