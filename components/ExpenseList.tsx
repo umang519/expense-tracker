@@ -8,6 +8,7 @@ import { clientFetch } from "@/lib/client-fetch";
 import { dequeue } from "@/lib/offlineQueue";
 import { useMonthExpenses } from "./month/useMonthData";
 import AddExpenseSheet from "./AddExpenseSheet";
+import RowMenu from "./RowMenu";
 
 function formatDate(iso: string) {
   const d = new Date(iso);
@@ -19,11 +20,6 @@ async function fetchCategories(): Promise<Category[]> {
   if (!res.ok) throw new Error("Failed to load categories");
   return (await res.json()).categories;
 }
-
-// Row menu height at its tallest (the delete confirmation) plus the bottom bar.
-// With less room than this below the ⋮ button, the menu opens upward instead
-// of ending up behind the bar.
-const MENU_CLEARANCE_PX = 200;
 
 interface Props {
   month: string;
@@ -47,9 +43,6 @@ export default function ExpenseList({ month, currency = "INR", initialExpenses, 
   const [filterCategoryId, setFilterCategoryId] = useState("");
   const [filterNote, setFilterNote] = useState("");
 
-  const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
-  const [menuOpensUp, setMenuOpensUp] = useState(false);
-  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [editExpense, setEditExpense] = useState<PopulatedExpense | null>(null);
   const [undoExpense, setUndoExpense] = useState<PopulatedExpense | null>(null);
   const [deleteError, setDeleteError] = useState("");
@@ -123,9 +116,6 @@ export default function ExpenseList({ month, currency = "INR", initialExpenses, 
   });
 
   function handleDeleteConfirmed(expense: PopulatedExpense) {
-    setActiveMenuId(null);
-    setConfirmDeleteId(null);
-
     // Not on the server yet — an add still in flight, or queued while offline.
     if (expense._id.startsWith("optimistic-")) {
       showDeleteError("Still saving — try again in a moment.");
@@ -206,16 +196,6 @@ export default function ExpenseList({ month, currency = "INR", initialExpenses, 
 
   return (
     <>
-      {activeMenuId && (
-        <div
-          className="fixed inset-0 z-[5]"
-          onClick={() => {
-            setActiveMenuId(null);
-            setConfirmDeleteId(null);
-          }}
-        />
-      )}
-
       {/* Empty month — rendered inline (not an early return) so the undo and
           error toasts below still show after deleting the last expense. */}
       {expenses.length === 0 && (
@@ -315,79 +295,11 @@ export default function ExpenseList({ month, currency = "INR", initialExpenses, 
                       {formatAmount(expense.amount, currency)}
                     </span>
 
-                    <div className="relative flex-shrink-0">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (activeMenuId === expense._id) {
-                            setActiveMenuId(null);
-                            setConfirmDeleteId(null);
-                          } else {
-                            const { bottom } = e.currentTarget.getBoundingClientRect();
-                            setMenuOpensUp(window.innerHeight - bottom < MENU_CLEARANCE_PX);
-                            setActiveMenuId(expense._id);
-                            setConfirmDeleteId(null);
-                          }
-                        }}
-                        className="-mr-4 flex h-11 w-9 items-center justify-center rounded-lg text-lg leading-none text-app-muted"
-                        aria-label="More options"
-                        title="More options"
-                      >
-                        ⋮
-                      </button>
-
-                      {activeMenuId === expense._id && (
-                        <div
-                          className={`absolute right-0 ${menuOpensUp ? "bottom-10" : "top-10"} rounded-2xl border border-app-line bg-app-surface shadow-lg z-10 min-w-[184px] py-1`}
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          {confirmDeleteId === expense._id ? (
-                            <div className="px-3 py-2.5">
-                              <p className="mb-2.5 text-sm font-medium text-app-ink">
-                                Delete this expense?
-                              </p>
-                              <div className="flex gap-2">
-                                <button
-                                  onClick={() => handleDeleteConfirmed(expense)}
-                                  className="h-10 flex-1 rounded-xl bg-app-danger-fill text-sm font-semibold text-white"
-                                >
-                                  Delete
-                                </button>
-                                <button
-                                  onClick={() => {
-                                    setConfirmDeleteId(null);
-                                    setActiveMenuId(null);
-                                  }}
-                                  className="h-10 flex-1 rounded-xl border border-app-line text-sm text-app-ink"
-                                >
-                                  Cancel
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <>
-                              <button
-                                onClick={() => {
-                                  setEditExpense(expense);
-                                  setActiveMenuId(null);
-                                }}
-                                className="w-full text-left px-4 py-2.5 text-sm text-app-ink hover:bg-app-field flex items-center gap-2.5"
-                              >
-                                <span className="text-base leading-none">✎</span>
-                                Edit
-                              </button>
-                              <button
-                                onClick={() => setConfirmDeleteId(expense._id)}
-                                className="w-full text-left px-4 py-2.5 text-sm text-app-danger hover:bg-app-danger-soft flex items-center gap-2.5"
-                              >
-                                <span className="text-base leading-none">✕</span>
-                                Delete
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      )}
-                    </div>
+                    <RowMenu
+                      confirmText="Delete this expense?"
+                      onEdit={() => setEditExpense(expense)}
+                      onDelete={() => handleDeleteConfirmed(expense)}
+                    />
                   </li>
                 ))}
               </ul>

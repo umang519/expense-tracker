@@ -21,3 +21,12 @@ export interface Category {
   sortOrder: number;
   isArchived: boolean;
 }
+
+export interface Transaction {
+  _id: string;
+  date: string;
+  amount: number;
+  type: "Dr" | "Cr";
+  description: string;
+  isInvestment: boolean;
+}

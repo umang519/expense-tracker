@@ -1,0 +1,94 @@
+"use client";
+
+import { useState, type MouseEvent } from "react";
+
+// Menu height at its tallest (the delete confirmation) plus the bottom bar.
+// With less room than this below the ⋮ button, the menu opens upward instead
+// of ending up behind the bar.
+const MENU_CLEARANCE_PX = 200;
+
+interface Props {
+  /** Asked before deleting, e.g. "Delete this expense?" */
+  confirmText: string;
+  onEdit: () => void;
+  onDelete: () => void;
+}
+
+/** The ⋮ button on a list row: Edit, or Delete with a confirmation. */
+export default function RowMenu({ confirmText, onEdit, onDelete }: Props) {
+  const [view, setView] = useState<"closed" | "actions" | "confirm">("closed");
+  const [opensUp, setOpensUp] = useState(false);
+  const close = () => setView("closed");
+
+  function toggle(e: MouseEvent<HTMLButtonElement>) {
+    if (view !== "closed") return close();
+    const { bottom } = e.currentTarget.getBoundingClientRect();
+    setOpensUp(window.innerHeight - bottom < MENU_CLEARANCE_PX);
+    setView("actions");
+  }
+
+  return (
+    <div className="relative shrink-0">
+      <button
+        type="button"
+        onClick={toggle}
+        aria-expanded={view !== "closed"}
+        aria-label="More options"
+        title="More options"
+        className="-mr-4 flex h-11 w-9 items-center justify-center rounded-lg text-lg leading-none text-app-muted"
+      >
+        ⋮
+      </button>
+
+      {view !== "closed" && (
+        <>
+          <div className="fixed inset-0 z-[5]" onClick={close} />
+          <div
+            className={`absolute right-0 ${opensUp ? "bottom-10" : "top-10"} z-10 min-w-[184px] rounded-2xl border border-app-line bg-app-surface py-1 shadow-lg`}
+          >
+            {view === "confirm" ? (
+              <div className="px-3 py-2.5">
+                <p className="mb-2.5 text-sm font-medium text-app-ink">{confirmText}</p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { close(); onDelete(); }}
+                    className="h-10 flex-1 rounded-xl bg-app-danger-fill text-sm font-semibold text-white"
+                  >
+                    Delete
+                  </button>
+                  <button
+                    type="button"
+                    onClick={close}
+                    className="h-10 flex-1 rounded-xl border border-app-line text-sm text-app-ink"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => { close(); onEdit(); }}
+                  className="flex min-h-11 w-full items-center gap-2.5 px-4 text-left text-sm text-app-ink hover:bg-app-field"
+                >
+                  <span aria-hidden="true" className="text-base leading-none">✎</span>
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setView("confirm")}
+                  className="flex min-h-11 w-full items-center gap-2.5 px-4 text-left text-sm text-app-danger hover:bg-app-danger-soft"
+                >
+                  <span aria-hidden="true" className="text-base leading-none">✕</span>
+                  Delete
+                </button>
+              </>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

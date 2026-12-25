@@ -530,7 +530,8 @@ Web Activity, no native rewrite). Done screen by screen, with no API or business
 - [x] Bottom bar: add button in the centre; Settings (and sign out) via the dashboard profile circle
 - [x] Reports (`components/reports/`) and a shareable monthly recap image (`components/recap/`);
       amounts are left off the image unless the user turns them on
-- [ ] Transactions, categories, recurring
+- [x] Transactions (`components/transactions/`), with a row menu and bottom sheet shared with later screens
+- [ ] Categories, recurring
 - [ ] Settings, then login/register and the landing page
 - [ ] App icon, theme colour and splash to match
 
