@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import { getActiveUserFromRequest } from "@/lib/session";
 import { revalidateSummaryCache } from "@/lib/data/summary";
 import { getDueDates } from "@/lib/recurring";
+import { todayInIndia } from "@/lib/today";
 import RecurringExpense from "@/models/RecurringExpense";
 import Expense from "@/models/Expense";
 import { Types } from "mongoose";
@@ -14,8 +15,8 @@ export async function POST(req: NextRequest) {
   await connectDB();
 
   const uid = new Types.ObjectId(auth.userId);
-  const now = new Date();
-  const todayUTC = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
+  // Dates are stored as UTC midnight of their calendar day; the day itself is India's.
+  const todayUTC = new Date(`${todayInIndia()}T00:00:00.000Z`);
 
   const templates = await RecurringExpense.find({ userId: uid, isActive: true }).lean();
 
