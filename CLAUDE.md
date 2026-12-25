@@ -49,6 +49,7 @@ app/
     transactions/route.ts      transactions/[id]/route.ts
 lib/
   db.ts            # cached Mongoose connection (reuse across hot reloads)
+  today.ts         # "today" in India — use this, not `new Date()`, for calendar days on the server (it runs in UTC)
   auth.ts          # hash/verify password, sign/verify JWT, getUserFromRequest
   validation.ts    # Zod schemas
 models/            # Mongoose models: User, Category, Expense, Transaction, RefreshToken, ...

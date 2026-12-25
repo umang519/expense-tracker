@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { verifyJWT } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
+import { currentYear } from "@/lib/format";
 import YearlyReport from "@/components/YearlyReport";
 
 export default async function ReportsPage() {
@@ -14,7 +15,7 @@ export default async function ReportsPage() {
   await connectDB();
   const user = await User.findById(payload.sub).select("currency").lean();
 
-  const year = new Date().getFullYear();
+  const year = currentYear();
   const currency = user?.currency ?? "INR";
 
   return (

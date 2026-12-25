@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { adjacentMonths, currencySymbol, currentMonth, formatAmount, monthLabel } from "./format";
 
 describe("formatAmount", () => {
@@ -55,9 +55,17 @@ describe("adjacentMonths", () => {
 });
 
 describe("currentMonth", () => {
-  it("returns a YYYY-MM string matching the system clock", () => {
-    const d = new Date();
-    const expected = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  // The server runs in UTC, 5h30m behind India: between midnight and 5:30 am
+  // IST on the 1st, its own clock is still in the previous month.
+  it.each([
+    ["2026-12-31T18:29:59Z", "2026-12"],
+    ["2026-12-31T18:30:00Z", "2027-01"],
+  ])("follows the Indian calendar at %s", (now, expected) => {
+    vi.useFakeTimers({ now: new Date(now) });
     expect(currentMonth()).toBe(expected);
   });
 });

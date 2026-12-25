@@ -195,3 +195,16 @@ describe("recurring expenses — category ownership (B3)", () => {
     expect(res.status).toBe(404);
   });
 });
+
+describe("generation day", () => {
+  it("logs today's entry just after midnight in India, when UTC is still on the day before", async () => {
+    vi.setSystemTime(new Date("2026-07-31T19:00:00.000Z")); // 12:30 am IST, 1 August
+    await createTemplate({ categoryId, amount: 100, frequency: "monthly", startDate: "2026-08-01" });
+
+    const res = await generateRoute.POST(req("/api/recurring/generate", "POST"));
+
+    expect((await res.json()).generated).toBe(1);
+    const [expense] = await Expense.find({ userId }).lean();
+    expect(expense.date.toISOString()).toBe("2026-08-01T00:00:00.000Z");
+  });
+});

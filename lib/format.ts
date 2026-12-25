@@ -1,3 +1,5 @@
+import { todayInIndia } from "@/lib/today";
+
 export function formatAmount(amount: number, currency = "INR") {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
@@ -30,7 +32,10 @@ export function adjacentMonths(ym: string): { prev: string; next: string } {
   return { prev: fmt(prev), next: fmt(next) };
 }
 
-export function currentMonth() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+export function currentMonth(): string {
+  return todayInIndia().substring(0, 7);
+}
+
+export function currentYear(): number {
+  return Number(todayInIndia().substring(0, 4));
 }
