@@ -29,7 +29,7 @@ transactions, and view monthly/yearly summaries — all from a phone or laptop.
 | Validation | **Zod** | One schema reused on client and server |
 | Styling | **Tailwind CSS** (mobile-first) | Fast, consistent, responsive |
 | Data fetching | **TanStack Query (React Query)** | Caching, optimistic updates for fast entry |
-| Charts | **Recharts** | Category breakdowns, monthly trends |
+| Charts | **Hand-built components** | Category breakdowns, monthly trends |
 | Deployment | **Vercel** (app + API) + **MongoDB Atlas** | Single deploy, free tiers |
 
 ---
