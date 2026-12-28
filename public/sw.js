@@ -9,7 +9,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(STATIC_CACHE)
-      .then((cache) => cache.addAll([OFFLINE_URL, "/icon-192.png", "/icon-512.png"]))
+      .then((cache) => cache.addAll([OFFLINE_URL, "/icon.svg", "/icon-192.png", "/notification-badge.png"]))
       .then(() => self.skipWaiting())
   );
 });
@@ -126,7 +126,7 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(data.title ?? "Outlay", {
       body: data.body ?? "Don't forget to log today's expenses!",
       icon: "/icon-192.png",
-      badge: "/icon-192.png",
+      badge: "/notification-badge.png",
       tag: "daily-reminder",
       renotify: false,
       data: { url: "/dashboard" },

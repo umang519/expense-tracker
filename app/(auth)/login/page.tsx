@@ -1,9 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import AuthScreen, { AuthLink } from "@/components/auth/AuthScreen";
+import { useSubmit } from "@/components/auth/useSubmit";
+import { FIELD, FIELD_LABEL, FORM_ERROR, PRIMARY_BUTTON } from "@/components/fieldStyles";
 import PasswordInput from "@/components/PasswordInput";
+import { sendJson } from "@/lib/api-request";
 import { clearCachedUserData } from "@/lib/clientSession";
 
 export default function LoginPage() {
@@ -11,36 +15,10 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(true);
-  const [pwError, setPwError] = useState("");
-  const [formError, setFormError] = useState("");
-  const [loading, setLoading] = useState(false);
+  const { pending, error, run } = useSubmit();
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setPwError("");
-    setFormError("");
-    setLoading(true);
-
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password, rememberMe }),
-    });
-
-    const data = await res.json();
-    setLoading(false);
-
-    if (!res.ok) {
-      // Show credential errors under the password field
-      const msg = data.error ?? "Something went wrong";
-      if (res.status === 401 || msg.toLowerCase().includes("invalid") || msg.toLowerCase().includes("password") || msg.toLowerCase().includes("credentials")) {
-        setPwError(msg);
-      } else {
-        setFormError(msg);
-      }
-      return;
-    }
-
+  async function signIn() {
+    await sendJson("POST", "/api/auth/login", { email: email.trim(), password, rememberMe });
     // A previous user's session may have just expired (no explicit sign-out),
     // leaving their pages/API responses in the service worker cache.
     await clearCachedUserData();
@@ -48,89 +26,60 @@ export default function LoginPage() {
     router.refresh();
   }
 
-  const inputClass =
-    "w-full px-3 py-2.5 rounded-lg border border-gray-200 dark:border-gray-700 text-gray-900 dark:text-gray-100 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-violet-500 focus:border-transparent text-sm";
+  function handleSubmit(e: FormEvent) {
+    e.preventDefault();
+    run(signIn, { leaves: true });
+  }
 
   return (
-    <div className="w-full max-w-sm">
-      <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 p-8">
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 mb-1">Welcome back</h1>
-        <p className="text-sm text-gray-500 dark:text-gray-400 mb-6">Sign in to your account</p>
+    <AuthScreen title="Welcome back" intro="Sign in to see how your month is going.">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div>
+          <label htmlFor="email" className={FIELD_LABEL}>Email</label>
+          <input
+            id="email"
+            type="email"
+            required
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            className={FIELD}
+          />
+        </div>
+        <div>
+          <label htmlFor="password" className={FIELD_LABEL}>Password</label>
+          <PasswordInput
+            id="password"
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={FIELD}
+          />
+        </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              required
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className={inputClass}
-              placeholder="you@example.com"
-            />
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300">
-                Password
-              </label>
-              <Link href="/forgot-password" className="text-xs text-violet-600 dark:text-violet-400 hover:underline">
-                Forgot password?
-              </Link>
-            </div>
-            <PasswordInput
-              id="password"
-              required
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => { setPassword(e.target.value); setPwError(""); }}
-              className={inputClass}
-              placeholder="••••••••"
-            />
-            {pwError && (
-              <p className="text-xs text-red-600 dark:text-red-400 mt-1">{pwError}</p>
-            )}
-          </div>
-
-          <label className="flex items-start gap-2 cursor-pointer select-none">
+        <div className="flex items-center justify-between">
+          <label className="flex min-h-11 cursor-pointer select-none items-center gap-2.5 text-sm text-app-ink">
             <input
               type="checkbox"
               checked={rememberMe}
               onChange={(e) => setRememberMe(e.target.checked)}
-              className="mt-0.5 h-4 w-4 rounded border-gray-300 dark:border-gray-600 text-violet-600 focus:ring-violet-500"
+              className="h-5 w-5 accent-app-accent-fill"
             />
-            <span className="text-sm text-gray-700 dark:text-gray-300">
-              Remember me
-            </span>
+            Keep me signed in
           </label>
-
-          {formError && (
-            <p className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-500/10 rounded-lg px-3 py-2">
-              {formError}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-violet-600 hover:bg-violet-700 disabled:opacity-60 text-white font-medium py-2.5 rounded-lg transition-colors text-sm"
-          >
-            {loading ? "Signing in…" : "Sign in"}
-          </button>
-        </form>
-
-        <p className="text-center text-sm text-gray-500 dark:text-gray-400 mt-6">
-          No account?{" "}
-          <Link href="/register" className="text-violet-600 dark:text-violet-400 font-medium hover:underline">
-            Create one
+          <Link href="/forgot-password" className="inline-flex min-h-11 items-center text-sm font-semibold text-app-accent">
+            Forgot password?
           </Link>
-        </p>
-      </div>
-    </div>
+        </div>
+
+        {error && <p role="alert" className={FORM_ERROR}>{error}</p>}
+        <button type="submit" disabled={pending} className={PRIMARY_BUTTON}>
+          {pending ? "Signing in…" : "Sign in"}
+        </button>
+      </form>
+      <AuthLink question="New to Outlay?" href="/register" label="Create an account" />
+    </AuthScreen>
   );
 }

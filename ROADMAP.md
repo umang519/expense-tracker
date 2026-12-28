@@ -29,7 +29,7 @@ transactions, and view monthly/yearly summaries — all from a phone or laptop.
 | Validation | **Zod** | One schema reused on client and server |
 | Styling | **Tailwind CSS** (mobile-first) | Fast, consistent, responsive |
 | Data fetching | **TanStack Query (React Query)** | Caching, optimistic updates for fast entry |
-| Charts | **Recharts** | Category breakdowns, monthly trends |
+| Charts | **Hand-built components** | Category breakdowns, monthly trends |
 | Deployment | **Vercel** (app + API) + **MongoDB Atlas** | Single deploy, free tiers |
 
 ---
@@ -517,6 +517,26 @@ competitor.
 
 No new work. Kept only as a pointer to `PRODUCTIZATION_PLAN.md`'s "where billing/gating would plug in"
 notes — revisit only if the open-source decision changes.
+
+### Phase 29 — "Month curve" redesign ✅ COMPLETE
+
+Calm, premium redesign of the user app ahead of a Play Store release (the PWA wrapped as a Trusted
+Web Activity, no native rewrite). Done screen by screen, with no API or business-logic changes.
+(Phase 28 is reserved for `docs/SMS_AUTO_IMPORT_PLAN.md`.)
+
+- [x] Design tokens (`.app-shell` in `app/globals.css`) and Manrope font
+- [x] Dashboard and month pages: `components/month/`, with the pace maths in `lib/monthPace.ts`
+- [x] Add/edit expense sheet, expense list
+- [x] Bottom bar: add button in the centre; Settings (and sign out) via the dashboard profile circle
+- [x] Reports (`components/reports/`) and a shareable monthly recap image (`components/recap/`);
+      amounts are left off the image unless the user turns them on
+- [x] Transactions (`components/transactions/`), with a row menu and bottom sheet shared with later screens
+- [x] Categories and budgets (`components/categories/`); one sheet edits name, colour and monthly limit
+- [x] Recurring (`components/recurring/`); shows the month's total and each entry's next date
+- [x] Settings (`components/settings/`); a short list with current values, each opening its own sheet
+- [x] Signed-out screens (`components/auth/`), landing page (`components/landing/`, drawn with the app's own
+      month curve from sample data), Privacy and Terms
+- [x] App icon (`scripts/generate-icons.mjs`), theme colour and launch screen (`lib/brand.ts`), offline and crash screens
 
 ---
 

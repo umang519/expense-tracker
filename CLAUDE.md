@@ -23,7 +23,7 @@ one-off transactions, and views monthly/yearly summaries. Currency defaults to I
   from the `ADMIN_EMAILS` env allowlist, no manual DB write needed) and re-signed into every new token.
   `/admin/:path*` is gated on this claim in `proxy.ts` (pages) and independently in
   `app/api/admin/stats/route.ts` (proxy's matcher doesn't cover `/api/**`).
-- **Zod** for validation (shared client + server). **Tailwind CSS** for styling. **TanStack Query** for client data. **Recharts** for charts.
+- **Zod** for validation (shared client + server). **Tailwind CSS** for styling. **TanStack Query** for client data. Charts are hand-built components (`components/month/`, `components/reports/`), no chart library.
 
 ## Commands
 
@@ -102,6 +102,9 @@ Expenses are the single source of truth.
 
 - TypeScript strict mode on. No `any` unless unavoidable (comment why).
 - Mobile-first Tailwind (design ~380px up). Amount inputs use `inputMode="decimal"`.
+- User-app colours come from the `app-*` tokens in `app/globals.css` (e.g. `bg-app-surface`,
+  `text-app-muted`), which handle dark mode themselves. Use them for new UI instead of
+  `gray-*`/`violet-*` classes. App icons are drawn by `scripts/generate-icons.mjs`, not edited by hand.
 - Prefer Server Components for reads; Client Components only where interactivity is needed.
 - Small, focused components. Keep business logic in `lib/` and route handlers, not in JSX.
 

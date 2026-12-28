@@ -21,10 +21,10 @@ test("add an expense, edit it, then delete it", async ({ page }) => {
   const refetchResponse = page.waitForResponse(
     (res) => res.url().includes("/api/expenses?month=") && res.request().method() === "GET"
   );
-  await page.getByRole("button", { name: "Add Expense", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Add expense" }).click();
   await addResponse;
   await refetchResponse;
-  await expect(page.getByRole("button", { name: "Add Expense", exact: true })).toBeHidden();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Add expense" })).toBeHidden();
 
   const row = page.locator("li").filter({ hasText: NOTE });
   await expect(row).toContainText("₹75", { timeout: 10_000 });
@@ -38,9 +38,9 @@ test("add an expense, edit it, then delete it", async ({ page }) => {
   const editResponse = page.waitForResponse(
     (res) => res.url().includes("/api/expenses/") && res.request().method() === "PATCH"
   );
-  await page.getByRole("button", { name: "Save Changes", exact: true }).click();
+  await page.getByRole("button", { name: "Save changes", exact: true }).click();
   await editResponse; // the PATCH itself, before waiting on the client-side refetch
-  await expect(page.getByRole("button", { name: "Save Changes", exact: true })).toBeHidden();
+  await expect(page.getByRole("button", { name: "Save changes", exact: true })).toBeHidden();
 
   await expect(row).toContainText("₹120", { timeout: 10_000 });
 

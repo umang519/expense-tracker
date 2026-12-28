@@ -4,7 +4,9 @@ import { verifyJWT } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
 import Link from "next/link";
-import MonthSummary from "@/components/MonthSummary";
+import CategoryBreakdown from "@/components/month/CategoryBreakdown";
+import MonthHero from "@/components/month/MonthHero";
+import RecapButton from "@/components/recap/RecapButton";
 import ExpenseList from "@/components/ExpenseList";
 import { monthLabel, adjacentMonths, currentMonth } from "@/lib/format";
 import { getMonthlySummary } from "@/lib/data/summary";
@@ -40,41 +42,40 @@ export default async function MonthPage({ params }: Props) {
   ]);
 
   return (
-    <main className="min-h-screen bg-gray-50 dark:bg-gray-950 p-4">
-      <div className="max-w-lg mx-auto">
-        {/* Month navigation header */}
-        <div className="flex items-center justify-between py-4 mb-3">
+    <main className="min-h-screen bg-app-canvas">
+      <MonthHero month={month} currency={currency} initialSummary={summary} initialExpenses={expenses}>
+        <nav aria-label="Change month" className="-mx-3 flex items-center justify-between">
           <Link
             href={`/month/${prev}`}
-            className="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400 transition-colors px-2 py-1 rounded-lg hover:bg-violet-50 dark:hover:bg-violet-500/10"
+            aria-label={`Previous month, ${monthLabel(prev)}`}
+            className="flex h-11 w-11 items-center justify-center rounded-full text-2xl text-app-hero-muted"
           >
-            ← Prev
+            ‹
           </Link>
+          <h1 className="text-base font-semibold">{monthLabel(month)}</h1>
+          {isFuture ? (
+            <span className="h-11 w-11" />
+          ) : (
+            <Link
+              href={`/month/${next}`}
+              aria-label={`Next month, ${monthLabel(next)}`}
+              className="flex h-11 w-11 items-center justify-center rounded-full text-2xl text-app-hero-muted"
+            >
+              ›
+            </Link>
+          )}
+        </nav>
+      </MonthHero>
 
-          <div className="text-center">
-            <h1 className="text-base font-bold text-gray-900 dark:text-gray-100">{monthLabel(month)}</h1>
-            {month === now && (
-              <span className="text-xs text-violet-500 dark:text-violet-400 font-medium">This month</span>
-            )}
-          </div>
-
-          <Link
-            href={isFuture ? "#" : `/month/${next}`}
-            aria-disabled={isFuture}
-            className={`flex items-center gap-1 text-sm transition-colors px-2 py-1 rounded-lg ${
-              isFuture
-                ? "text-gray-300 dark:text-gray-600 cursor-default"
-                : "text-gray-500 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400 hover:bg-violet-50 dark:hover:bg-violet-500/10"
-            }`}
-          >
-            Next →
-          </Link>
-        </div>
-
-        {/* Monthly summary */}
-        <MonthSummary month={month} currency={currency} initialData={summary} />
-
-        {/* All expenses grouped by day */}
+      <div className="mx-auto max-w-lg px-6 pt-6">
+        <CategoryBreakdown month={month} currency={currency} initialSummary={summary} />
+        {expenses.length > 0 && (
+          <RecapButton
+            month={month}
+            currency={currency}
+            className="mb-6 h-12 w-full rounded-2xl border border-app-accent text-[15px] font-semibold text-app-accent"
+          />
+        )}
         <ExpenseList
           month={month}
           currency={currency}

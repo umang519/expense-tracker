@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="116" fill="#2a1a4a"/>
+  <clipPath id="inside"><circle cx="256" cy="256" r="116"/></clipPath>
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#d2beff" stroke-width="34"/>
+  <path clip-path="url(#inside)" d="M120 318L206 286L262 278L392 168V400H120Z" fill="#8d6fe0"/>
+</svg>

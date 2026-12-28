@@ -1,6 +1,5 @@
 // Pure schedule math for recurring expenses — no DB access, so it's shared by
-// the generate route (server) and RecurringList's "this will log N past
-// entries" preview (client).
+// the generate route (server) and the Recurring screen (client).
 
 export type RecurringFrequency = "monthly" | "weekly" | "weekdays";
 

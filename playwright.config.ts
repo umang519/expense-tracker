@@ -50,6 +50,10 @@ export default defineConfig({
       // Auth routes are rate-limited by IP; E2E runs from one machine and
       // must never be throttled by that shared infra (see lib/rateLimit.ts).
       RATE_LIMIT_DISABLED: "1",
+      // Any base64 will do: the reminder test fakes the browser's push service.
+      // Set here, not faked in the test, because the service worker fetches it
+      // too and Playwright's page.route doesn't see those requests.
+      VAPID_PUBLIC_KEY: "AAAA",
     },
   },
 });

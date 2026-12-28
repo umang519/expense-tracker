@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
+import { BRAND_COLOR } from "@/lib/brand";
 import { NO_FLASH_THEME_SCRIPT } from "@/lib/theme";
 import NotificationFallbackTrigger from "@/components/NotificationFallbackTrigger";
 import "./globals.css";
@@ -10,6 +11,10 @@ export const metadata: Metadata = {
   description: "A free, open-source expense tracker. Fast mobile entry, budgets, reports, and offline support.",
   manifest: "/manifest.webmanifest",
   icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
+    ],
     apple: "/apple-touch-icon.png",
   },
   appleWebApp: {
@@ -34,7 +39,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   userScalable: false,
-  themeColor: "#7c3aed",
+  themeColor: BRAND_COLOR,
 };
 
 export default function RootLayout({

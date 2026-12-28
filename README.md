@@ -38,7 +38,7 @@ Anyone can sign up. Every single query — reads and writes — is scoped to the
 | Validation | Zod — one schema shared client + server |
 | Styling | Tailwind CSS, mobile-first |
 | Data fetching | TanStack Query |
-| Charts | Recharts |
+| Charts | Hand-built React components (no chart library) |
 | Offline | Custom service worker + `localStorage`-backed sync queue |
 | Monitoring | Sentry (optional — no-ops when the DSN is unset) |
 | Deployment | Vercel + MongoDB Atlas |

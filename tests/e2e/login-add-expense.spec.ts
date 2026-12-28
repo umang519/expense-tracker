@@ -5,7 +5,7 @@ test("login, add an expense, dashboard total updates", async ({ page }) => {
   await login(page);
 
   // Freshly seeded test user has no expenses this month yet.
-  await expect(page.getByText("Nothing spent this month yet")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Log your first expense" })).toBeVisible();
 
   await page.getByRole("button", { name: "Add expense" }).click();
   await page.getByRole("button", { name: "Food", exact: true }).click();
@@ -17,12 +17,12 @@ test("login, add an expense, dashboard total updates", async ({ page }) => {
   const summaryResponse = page.waitForResponse(
     (res) => res.url().includes("/api/summary/monthly") && res.request().method() === "GET"
   );
-  await page.getByRole("button", { name: "Add Expense", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Add expense" }).click();
   await addResponse;
   await summaryResponse;
 
   // Sheet closes on successful save.
-  await expect(page.getByRole("button", { name: "Add Expense", exact: true })).toBeHidden();
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Add expense" })).toBeHidden();
 
-  await expect(page.locator('p:has-text("Total spent") + p')).toHaveText("₹150", { timeout: 15_000 });
+  await expect(page.getByTestId("month-total")).toHaveText("₹150", { timeout: 15_000 });
 });

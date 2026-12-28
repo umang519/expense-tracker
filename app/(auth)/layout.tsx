@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import AppShell from "@/components/AppShell";
 import { verifyJWT } from "@/lib/auth";
 
 export default async function AuthLayout({
@@ -13,9 +14,5 @@ export default async function AuthLayout({
     redirect("/dashboard");
   }
 
-  return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-950 flex items-center justify-center p-4">
-      {children}
-    </div>
-  );
+  return <AppShell>{children}</AppShell>;
 }

@@ -44,14 +44,14 @@ export default function RecurringLoggedBanner() {
   if (n === 0) return null;
 
   return (
-    <div className="flex items-center gap-2.5 bg-violet-600 text-white text-sm px-4 py-2.5 rounded-2xl mb-3 shadow-sm">
+    <div className="flex items-center gap-2.5 bg-app-accent-soft text-app-ink text-sm px-4 py-2.5 rounded-2xl mb-5">
       <span className="text-base leading-none">↻</span>
       <span className="flex-1 font-medium">
         {n} recurring {n === 1 ? "expense" : "expenses"} auto-logged today
       </span>
       <button
         onClick={dismiss}
-        className="text-violet-200 hover:text-white text-lg leading-none"
+        className="text-app-muted hover:text-app-ink text-lg leading-none"
         aria-label="Dismiss"
       >
         ×

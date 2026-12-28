@@ -3,10 +3,10 @@ import { redirect } from "next/navigation";
 import { verifyJWT } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
+import AppShell from "@/components/AppShell";
 import QueryProvider from "@/components/QueryProvider";
 import { CurrencyProvider } from "@/components/CurrencyProvider";
 import BottomNav from "@/components/BottomNav";
-import AddExpenseButton from "@/components/AddExpenseButton";
 import RecurringAutoGenerate from "@/components/RecurringAutoGenerate";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import OfflineIndicator from "@/components/OfflineIndicator";
@@ -33,13 +33,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <QueryProvider>
       <CurrencyProvider currency={currency}>
-        <ServiceWorkerRegister />
-        <RecurringAutoGenerate />
-        <OfflineIndicator />
-        <OfflineSyncProvider />
-        <div className="pb-16">{children}</div>
-        <AddExpenseButton />
-        <BottomNav />
+        <AppShell>
+          <ServiceWorkerRegister />
+          <RecurringAutoGenerate />
+          <OfflineIndicator />
+          <OfflineSyncProvider />
+          <div className="bg-app-canvas pb-[calc(4.5rem+env(safe-area-inset-bottom))]">{children}</div>
+          <BottomNav />
+        </AppShell>
       </CurrencyProvider>
     </QueryProvider>
   );
