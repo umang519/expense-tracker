@@ -83,7 +83,7 @@ Expenses are the single source of truth.
 3. JWT goes in an **httpOnly, Secure, SameSite** cookie. Never put tokens in localStorage. Never return `passwordHash` in any response.
 4. Use the cached Mongoose connection in `lib/db.ts` — do not call `mongoose.connect` per request (breaks under serverless/hot reload).
 5. Don't store computed totals/averages. Aggregate on read.
-6. Don't delete a category that has expenses — archive it (`isArchived: true`) to preserve history.
+6. Don't delete a category that has expenses or recurring expenses — archive it (`isArchived: true`) to preserve history.
 7. Money is stored as a plain `number`. Validate `amount > 0` for expenses.
 
 ## API conventions
