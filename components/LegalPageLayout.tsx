@@ -23,7 +23,7 @@ export default function LegalPageLayout({ title, updated, children }: Props) {
           <p className="mt-1 pb-2 text-[15px] text-app-hero-muted">Last updated {updated}</p>
         </HeroHeader>
         <div className="mx-auto max-w-lg px-6 pb-10 pt-6">
-          <div className="space-y-4 text-[15px] leading-relaxed text-app-ink [&_a]:font-semibold [&_a]:text-app-accent [&_h2]:pt-3 [&_h2]:text-lg [&_h2]:font-semibold [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5">
+          <div className="space-y-4 text-[15px] leading-relaxed text-app-ink [&_a]:font-semibold [&_a]:text-app-accent [&_h2]:pt-3 [&_h2]:text-lg [&_h2]:font-semibold [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5">
             {children}
           </div>
           <footer className="mt-10 border-t border-app-line pt-4"><SiteLinks /></footer>

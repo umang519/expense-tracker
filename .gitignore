@@ -32,3 +32,9 @@ next-env.d.ts
 
 # documentation
 docs/
+
+# android build (the upload key must never be committed)
+*.keystore
+*.jks
+android/project/
+android/output/

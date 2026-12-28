@@ -1,0 +1,12 @@
+{
+  "name": "outlay-android",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test-build": "node build.mjs test",
+    "release": "node build.mjs release"
+  },
+  "dependencies": {
+    "@bubblewrap/core": "1.28.1"
+  }
+}
