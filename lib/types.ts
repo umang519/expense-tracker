@@ -30,3 +30,10 @@ export interface Transaction {
   description: string;
   isInvestment: boolean;
 }
+
+/** A monthly limit. categoryId is null for the overall one. */
+export interface Budget {
+  _id: string;
+  categoryId: string | null;
+  amount: number;
+}

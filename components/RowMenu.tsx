@@ -5,17 +5,19 @@ import { useState, type MouseEvent } from "react";
 // Menu height at its tallest (the delete confirmation) plus the bottom bar.
 // With less room than this below the ⋮ button, the menu opens upward instead
 // of ending up behind the bar.
-const MENU_CLEARANCE_PX = 200;
+const MENU_CLEARANCE_PX = 250;
 
 interface Props {
   /** Asked before deleting, e.g. "Delete this expense?" */
   confirmText: string;
+  /** The destructive action, when "Delete" isn't the right word for it. */
+  deleteLabel?: string;
   onEdit: () => void;
   onDelete: () => void;
 }
 
 /** The ⋮ button on a list row: Edit, or Delete with a confirmation. */
-export default function RowMenu({ confirmText, onEdit, onDelete }: Props) {
+export default function RowMenu({ confirmText, deleteLabel = "Delete", onEdit, onDelete }: Props) {
   const [view, setView] = useState<"closed" | "actions" | "confirm">("closed");
   const [opensUp, setOpensUp] = useState(false);
   const close = () => setView("closed");
@@ -44,7 +46,7 @@ export default function RowMenu({ confirmText, onEdit, onDelete }: Props) {
         <>
           <div className="fixed inset-0 z-[5]" onClick={close} />
           <div
-            className={`absolute right-0 ${opensUp ? "bottom-10" : "top-10"} z-10 min-w-[184px] rounded-2xl border border-app-line bg-app-surface py-1 shadow-lg`}
+            className={`absolute right-0 ${opensUp ? "bottom-10" : "top-10"} z-10 w-52 rounded-2xl border border-app-line bg-app-surface py-1 shadow-lg`}
           >
             {view === "confirm" ? (
               <div className="px-3 py-2.5">
@@ -55,7 +57,7 @@ export default function RowMenu({ confirmText, onEdit, onDelete }: Props) {
                     onClick={() => { close(); onDelete(); }}
                     className="h-10 flex-1 rounded-xl bg-app-danger-fill text-sm font-semibold text-white"
                   >
-                    Delete
+                    {deleteLabel}
                   </button>
                   <button
                     type="button"
@@ -82,7 +84,7 @@ export default function RowMenu({ confirmText, onEdit, onDelete }: Props) {
                   className="flex min-h-11 w-full items-center gap-2.5 px-4 text-left text-sm text-app-danger hover:bg-app-danger-soft"
                 >
                   <span aria-hidden="true" className="text-base leading-none">✕</span>
-                  Delete
+                  {deleteLabel}
                 </button>
               </>
             )}

@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import BottomSheet from "@/components/BottomSheet";
 import { useCurrency } from "@/components/CurrencyProvider";
+import { AMOUNT_FIELD, FIELD, FIELD_LABEL, FORM_ERROR, PRIMARY_BUTTON } from "@/components/fieldStyles";
 import { currencySymbol } from "@/lib/format";
 import { kindFields, transactionKind, type TransactionKind } from "@/lib/transactions";
 import type { Transaction } from "@/lib/types";
@@ -13,10 +14,6 @@ const KINDS: { kind: TransactionKind; label: string; hint: string }[] = [
   { kind: "invested", label: "Invested", hint: "Money you've parked, like an FD or mutual fund." },
   { kind: "received", label: "Received", hint: "Money that came in, like a bonus or a matured FD." },
 ];
-
-const FIELD =
-  "h-12 w-full rounded-2xl bg-app-field px-3.5 text-[15px] placeholder:text-app-muted focus:outline-none focus:ring-2 focus:ring-app-accent";
-const LABEL = "mb-1 block text-[13px] text-app-muted";
 
 // The device's own date, as in the add-expense sheet: it's what the user sees on their phone.
 function todayString(): string {
@@ -73,7 +70,7 @@ export default function TransactionSheet({ initial, onClose }: Props) {
         </div>
 
         <div>
-          <label htmlFor="transaction-amount" className={LABEL}>Amount ({symbol})</label>
+          <label htmlFor="transaction-amount" className={FIELD_LABEL}>Amount ({symbol})</label>
           <input
             id="transaction-amount"
             type="number"
@@ -83,12 +80,12 @@ export default function TransactionSheet({ initial, onClose }: Props) {
             onChange={(e) => setAmount(e.target.value)}
             autoFocus={!initial}
             placeholder="0"
-            className="h-16 w-full rounded-2xl bg-app-field px-3.5 text-3xl font-semibold tracking-[-0.02em] tabular-nums placeholder:text-app-muted focus:outline-none focus:ring-2 focus:ring-app-accent"
+            className={AMOUNT_FIELD}
           />
         </div>
 
         <div>
-          <label htmlFor="transaction-description" className={LABEL}>Description</label>
+          <label htmlFor="transaction-description" className={FIELD_LABEL}>Description</label>
           <input
             id="transaction-description"
             type="text"
@@ -101,7 +98,7 @@ export default function TransactionSheet({ initial, onClose }: Props) {
         </div>
 
         <div>
-          <label htmlFor="transaction-date" className={LABEL}>Date</label>
+          <label htmlFor="transaction-date" className={FIELD_LABEL}>Date</label>
           <input
             id="transaction-date"
             type="date"
@@ -113,13 +110,13 @@ export default function TransactionSheet({ initial, onClose }: Props) {
         </div>
 
         {error && (
-          <p role="alert" className="rounded-2xl bg-app-danger-soft px-4 py-2.5 text-sm text-app-danger">{error}</p>
+          <p role="alert" className={FORM_ERROR}>{error}</p>
         )}
 
         <button
           type="submit"
           disabled={save.isPending}
-          className="h-[3.25rem] w-full rounded-2xl bg-app-accent-fill text-[15px] font-semibold text-white disabled:opacity-60"
+          className={PRIMARY_BUTTON}
         >
           {save.isPending ? "Saving…" : initial ? "Save changes" : "Save transaction"}
         </button>
