@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type MouseEvent } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 
 // Menu height at its tallest (the delete confirmation) plus the bottom bar.
 // With less room than this below the ⋮ button, the menu opens upward instead
@@ -14,10 +14,12 @@ interface Props {
   deleteLabel?: string;
   onEdit: () => void;
   onDelete: () => void;
+  /** One more action, shown between Edit and Delete. */
+  extra?: { label: string; icon: ReactNode; onSelect: () => void };
 }
 
-/** The ⋮ button on a list row: Edit, or Delete with a confirmation. */
-export default function RowMenu({ confirmText, deleteLabel = "Delete", onEdit, onDelete }: Props) {
+/** The ⋮ button on a list row: Edit, an optional extra action, and Delete with a confirmation. */
+export default function RowMenu({ confirmText, deleteLabel = "Delete", onEdit, onDelete, extra }: Props) {
   const [view, setView] = useState<"closed" | "actions" | "confirm">("closed");
   const [opensUp, setOpensUp] = useState(false);
   const close = () => setView("closed");
@@ -78,6 +80,16 @@ export default function RowMenu({ confirmText, deleteLabel = "Delete", onEdit, o
                   <span aria-hidden="true" className="text-base leading-none">✎</span>
                   Edit
                 </button>
+                {extra && (
+                  <button
+                    type="button"
+                    onClick={() => { close(); extra.onSelect(); }}
+                    className="flex min-h-11 w-full items-center gap-2.5 px-4 text-left text-sm text-app-ink hover:bg-app-field"
+                  >
+                    {extra.icon}
+                    {extra.label}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setView("confirm")}

@@ -28,9 +28,10 @@ export default async function globalSetup() {
     import("../../models/Expense"),
     import("../../models/Transaction"),
     import("../../models/Budget"),
+    import("../../models/RecurringExpense"),
     import("../../models/RefreshToken"),
   ]);
-  const { User, Category, Expense, Transaction, Budget, RefreshToken } = mongoose.models;
+  const { User, Category, Expense, Transaction, Budget, RecurringExpense, RefreshToken } = mongoose.models;
 
   await connectDB();
 
@@ -42,6 +43,7 @@ export default async function globalSetup() {
       Category.deleteMany({ userId }),
       Transaction.deleteMany({ userId }),
       Budget.deleteMany({ userId }),
+      RecurringExpense.deleteMany({ userId }),
       RefreshToken.deleteMany({ userId }),
     ]);
     await User.deleteOne({ _id: userId });

@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import BottomSheet from "@/components/BottomSheet";
 import { useCurrency } from "@/components/CurrencyProvider";
-import { AMOUNT_FIELD, FIELD, FIELD_LABEL, FORM_ERROR, PRIMARY_BUTTON } from "@/components/fieldStyles";
+import { AMOUNT_FIELD, DATE_FIELD, FIELD, FIELD_LABEL, FORM_ERROR, PRIMARY_BUTTON } from "@/components/fieldStyles";
 import { currencySymbol } from "@/lib/format";
 import { kindFields, transactionKind, type TransactionKind } from "@/lib/transactions";
 import type { Transaction } from "@/lib/types";
@@ -104,8 +104,7 @@ export default function TransactionSheet({ initial, onClose }: Props) {
             type="date"
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            // Same trick as the add-expense sheet: the invisible calendar icon covers the field.
-            className={`${FIELD} relative [&::-webkit-calendar-picker-indicator]:absolute [&::-webkit-calendar-picker-indicator]:inset-0 [&::-webkit-calendar-picker-indicator]:h-full [&::-webkit-calendar-picker-indicator]:w-full [&::-webkit-calendar-picker-indicator]:opacity-0`}
+            className={DATE_FIELD}
           />
         </div>
 

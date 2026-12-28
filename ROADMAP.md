@@ -532,7 +532,7 @@ Web Activity, no native rewrite). Done screen by screen, with no API or business
       amounts are left off the image unless the user turns them on
 - [x] Transactions (`components/transactions/`), with a row menu and bottom sheet shared with later screens
 - [x] Categories and budgets (`components/categories/`); one sheet edits name, colour and monthly limit
-- [ ] Recurring
+- [x] Recurring (`components/recurring/`); shows the month's total and each entry's next date
 - [ ] Settings, then login/register and the landing page
 - [ ] App icon, theme colour and splash to match
 
