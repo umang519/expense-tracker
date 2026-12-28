@@ -90,6 +90,9 @@ CRON_SECRET=            # REQUIRED in production: bearer token Vercel Cron sends
 SENTRY_DSN=
 NEXT_PUBLIC_SENTRY_DSN=
 
+# Play Store app only: signing certificate fingerprint(s), comma-separated (see android/README.md)
+ANDROID_CERT_SHA256=
+
 ADMIN_EMAILS=           # optional, comma-separated — self-promotes matching accounts to
                          # role: "admin" on next login/verify/refresh, unlocking /admin
 ```

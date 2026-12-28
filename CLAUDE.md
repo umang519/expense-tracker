@@ -124,5 +124,6 @@ VAPID_PUBLIC_KEY= VAPID_PRIVATE_KEY= VAPID_EMAIL= CRON_SECRET=     # push remind
 ADMIN_EMAILS=            # comma-separated admin allowlist (see lib/adminAccess.ts)
 SENTRY_DSN=              # error monitoring (server/edge) — unset locally is fine, SDK no-ops
 NEXT_PUBLIC_SENTRY_DSN=  # error monitoring (client)
+ANDROID_CERT_SHA256=     # Play Store app's signing fingerprint(s), comma-separated (android/README.md)
 ```
 README.md has the full annotated list.

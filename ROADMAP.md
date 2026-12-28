@@ -538,6 +538,16 @@ Web Activity, no native rewrite). Done screen by screen, with no API or business
       month curve from sample data), Privacy and Terms
 - [x] App icon (`scripts/generate-icons.mjs`), theme colour and launch screen (`lib/brand.ts`), offline and crash screens
 
+### Phase 30 — Play Store release — in progress
+
+The PWA wrapped as a Trusted Web Activity. Setup, release steps and Play Console answers: `android/README.md`.
+
+- [x] Android build (`android/`), store listing text and pictures (`android/store/`)
+- [x] Site ownership file (`/.well-known/assetlinks.json`, from `ANDROID_CERT_SHA256`)
+- [x] Public account deletion page (`/delete-account`, required by Google Play); Privacy page corrected
+- [ ] Final web address, upload key, Play Console account
+- [ ] Closed test, then production
+
 ---
 
 ## 8. Security Checklist (keep enforcing)

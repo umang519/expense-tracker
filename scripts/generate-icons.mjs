@@ -48,6 +48,8 @@ const pngs = [
   { file: "icon-maskable-512.png", size: 512, source: fullBleed },
   { file: "apple-touch-icon.png", size: 180, source: fullBleed },
   { file: "notification-badge.png", size: 96, source: outline },
+  // Only the Android build uses this one: the status bar and themed home screens.
+  { file: "../android/icon-monochrome.png", size: 512, source: svg(mark(OUTLINE, OUTLINE)) },
 ];
 
 await writeFile(join(publicDir, "icon.svg"), rounded);
@@ -56,4 +58,4 @@ await Promise.all(
     sharp(Buffer.from(source)).resize(size, size).png().toFile(join(publicDir, file)),
   ),
 );
-console.log(`Wrote icon.svg and ${pngs.length} PNGs to /public`);
+console.log(`Wrote icon.svg and ${pngs.length} PNGs`);
