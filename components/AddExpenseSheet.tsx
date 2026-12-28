@@ -41,7 +41,18 @@ function sortByRecent(cats: Category[]): Category[] {
   });
 }
 
+/** A copy of the expense that hasn't reached the server, so it can't be changed there. */
+const isUnsynced = (expense: PopulatedExpense) => /^(pending|optimistic)-/.test(expense._id);
+
+// Only new expenses can wait on this device. Changes to saved ones need the
+// server, so they say so instead of sitting on "Saving…" until it's back.
+function requireOnline(message: string) {
+  if (!navigator.onLine) throw new Error(message);
+}
+
 const KEYS = ["7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0", "⌫"];
+
+type NewExpense = Parameters<typeof enqueue>[0];
 
 interface Props {
   isOpen: boolean;
@@ -191,9 +202,11 @@ export default function AddExpenseSheet({ isOpen, onClose, initialExpense }: Pro
   // ── Edit mutation ────────────────────────────────────────────────────────────
 
   const editMutation = useMutation({
+    networkMode: "always",
     mutationFn: async (data: {
       date: string; categoryId: string; amount: number; note?: string;
     }) => {
+      requireOnline("You're offline. Changes can be saved once you're back.");
       const res = await fetch(`/api/expenses/${initialExpense!._id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -212,9 +225,11 @@ export default function AddExpenseSheet({ isOpen, onClose, initialExpense }: Pro
   // ── Merge mutation ──────────────────────────────────────────────────────────
 
   const mergeMutation = useMutation({
+    networkMode: "always",
     mutationFn: async (data: {
       id: string; date: string; categoryId: string; amount: number; note?: string;
     }) => {
+      requireOnline("You're offline, so this can't be merged. Choose Keep separate to save it.");
       const res = await fetch(`/api/expenses/${data.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -233,51 +248,56 @@ export default function AddExpenseSheet({ isOpen, onClose, initialExpense }: Pro
 
   const isPending = addMutation.isPending || editMutation.isPending || mergeMutation.isPending;
 
+  /** Keeps a new expense on this device until there's a connection (see OfflineSyncProvider). */
+  function queueExpense(payload: NewExpense, keepOpen: boolean) {
+    const cat = categories.find((c) => c._id === payload.categoryId);
+    const pending = enqueue(payload);
+    const optimistic: PopulatedExpense = {
+      _id: `pending-${pending.id}`,
+      date: payload.date + "T00:00:00.000Z",
+      amount: payload.amount,
+      note: payload.note || undefined,
+      categoryId: cat
+        ? { _id: cat._id, name: cat.name, color: cat.color }
+        : { _id: payload.categoryId, name: "…", color: "#d1d5db" },
+    };
+    qc.setQueryData<PopulatedExpense[]>(["expenses", payload.date.substring(0, 7)], (old) => [optimistic, ...(old ?? [])]);
+    saveRecentId(payload.categoryId);
+    if (keepOpen) {
+      setAmount("");
+      setNote("");
+    } else {
+      onClose();
+    }
+  }
+
+  function saveNew(payload: NewExpense, keepOpen: boolean) {
+    setError("");
+    if (!navigator.onLine) {
+      queueExpense(payload, keepOpen);
+      return;
+    }
+    keepOpenRef.current = keepOpen;
+    addMutation.mutate(payload);
+  }
+
   function handleSave(keepOpen: boolean) {
     setError("");
     const parsed = parseFloat(amount);
     if (!amount || isNaN(parsed) || parsed <= 0) { setError("Enter a valid amount"); return; }
     if (!categoryId) { setError("Select a category"); return; }
 
-    // Detect same-category + same-date entry and prompt to merge
-    if (!isEdit) {
-      const duplicate = cachedExpenses.find(
-        (e) => e.categoryId._id === categoryId && e.date.substring(0, 10) === date
-      );
-      if (duplicate) { setMergeCandidate(duplicate); return; }
-    }
-
     const payload = { date, categoryId, amount: parsed, note: note.trim() };
+    if (isEdit) { editMutation.mutate(payload); return; }
 
-    // Offline path: queue expense and add optimistic item to cache
-    if (!navigator.onLine && !isEdit) {
-      const cat = categories.find((c) => c._id === categoryId);
-      const m = date.substring(0, 7);
-      const pending = enqueue(payload);
-      const optimistic: PopulatedExpense = {
-        _id: `pending-${pending.id}`,
-        date: date + "T00:00:00.000Z",
-        amount: parsed,
-        note: note.trim() || undefined,
-        categoryId: cat
-          ? { _id: cat._id, name: cat.name, color: cat.color }
-          : { _id: categoryId, name: "…", color: "#d1d5db" },
-      };
-      qc.setQueryData<PopulatedExpense[]>(["expenses", m], (old) => [optimistic, ...(old ?? [])]);
-      saveRecentId(categoryId);
-      if (keepOpen) {
-        setAmount("");
-        setNote("");
-        setError("");
-      } else {
-        onClose();
-      }
-      return;
-    }
+    // Offer to merge with a same-category, same-date entry. Merging changes a
+    // saved expense, so it's only offered when that can work.
+    const duplicate = cachedExpenses.find(
+      (e) => e.categoryId._id === categoryId && e.date.substring(0, 10) === date && !isUnsynced(e)
+    );
+    if (duplicate && navigator.onLine) { setMergeCandidate(duplicate); return; }
 
-    keepOpenRef.current = keepOpen;
-    if (isEdit) editMutation.mutate(payload);
-    else addMutation.mutate(payload);
+    saveNew(payload, keepOpen);
   }
 
   if (!isOpen) return null;
@@ -416,8 +436,7 @@ export default function AddExpenseSheet({ isOpen, onClose, initialExpense }: Pro
                   disabled={addMutation.isPending}
                   onClick={() => {
                     setMergeCandidate(null);
-                    keepOpenRef.current = false;
-                    addMutation.mutate({ date, categoryId, amount: parseFloat(amount), note: note.trim() });
+                    saveNew({ date, categoryId, amount: parseFloat(amount), note: note.trim() }, false);
                   }}
                   className="h-11 flex-1 rounded-2xl border border-app-line bg-app-surface text-sm font-semibold disabled:opacity-50"
                 >
