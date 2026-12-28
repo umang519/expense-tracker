@@ -5,6 +5,7 @@ import { CategoryUpdateSchema } from "@/lib/validation";
 import { revalidateSummaryCache } from "@/lib/data/summary";
 import Category from "@/models/Category";
 import Expense from "@/models/Expense";
+import RecurringExpense from "@/models/RecurringExpense";
 import { Types } from "mongoose";
 
 type Params = { params: Promise<{ id: string }> };
@@ -47,7 +48,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
   // Summaries $lookup the category's name/color, so a rename/recolor must
   // expire them. (DELETE needs no revalidation: it only hard-deletes categories
-  // with no expenses, and archiving doesn't change what summaries show.)
+  // nothing uses, and archiving doesn't change what summaries show.)
   revalidateSummaryCache(auth.userId);
   return NextResponse.json({ category });
 }
@@ -68,10 +69,16 @@ export async function DELETE(req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Category not found" }, { status: 404 });
   }
 
-  const hasExpenses = await Expense.exists({ categoryId: id, userId: auth.userId });
+  const usedBy = { categoryId: id, userId: auth.userId };
+  const [hasExpenses, hasRecurring] = await Promise.all([
+    Expense.exists(usedBy),
+    RecurringExpense.exists(usedBy),
+  ]);
 
-  if (hasExpenses) {
-    // Archive instead of deleting to preserve expense history
+  if (hasExpenses || hasRecurring) {
+    // Archive instead of deleting to preserve expense history. Recurring entries
+    // count even when paused or ended: they can be resumed, and would then log
+    // expenses whose category no longer exists.
     category.isArchived = true;
     await category.save();
     return NextResponse.json({ category, archived: true });
