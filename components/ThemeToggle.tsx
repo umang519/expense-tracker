@@ -9,7 +9,7 @@ const OPTIONS: { value: ThemePreference; label: string }[] = [
   { value: "dark", label: "Dark" },
 ];
 
-export default function ThemeToggle() {
+export default function ThemeToggle({ labelledBy }: { labelledBy: string }) {
   const theme = useSyncExternalStore(subscribeTheme, getStoredTheme, () => "system" as ThemePreference);
 
   useEffect(() => {
@@ -21,17 +21,15 @@ export default function ThemeToggle() {
   }, [theme]);
 
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div role="group" aria-labelledby={labelledBy} className="grid grid-cols-3 gap-1.5">
       {OPTIONS.map(({ value, label }) => (
         <button
           key={value}
           type="button"
           onClick={() => setStoredTheme(value)}
           aria-pressed={theme === value}
-          className={`py-2 rounded-xl text-sm font-medium border transition-colors ${
-            theme === value
-              ? "bg-violet-600 border-violet-600 text-white"
-              : "border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-gray-800"
+          className={`h-11 rounded-2xl text-sm font-semibold transition-colors ${
+            theme === value ? "bg-app-ink text-app-surface" : "bg-app-field text-app-ink"
           }`}
         >
           {label}

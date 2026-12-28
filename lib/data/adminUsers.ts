@@ -104,7 +104,7 @@ export async function listUsers(query: AdminUserListQuery): Promise<AdminUserLis
     users: docs.map((d) => ({
       id: String(d._id),
       email: d.email,
-      name: d.name ?? null,
+      name: d.name || null,
       role: d.role,
       isEmailVerified: d.isEmailVerified,
       disabledAt: toIso(d.disabledAt),
@@ -210,7 +210,7 @@ export async function getUserDetail(userId: string): Promise<AdminUserDetail | n
   return {
     id: String(user._id),
     email: user.email,
-    name: user.name ?? null,
+    name: user.name || null,
     role: user.role,
     isEmailVerified: user.isEmailVerified,
     pendingEmail: user.pendingEmail ?? null,

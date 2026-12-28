@@ -1,39 +1,16 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { flushQueue, getQueue } from "@/lib/offlineQueue";
-import { clearLocalUserState } from "@/lib/clientSession";
+import { getQueue } from "@/lib/offlineQueue";
+import { useSignOut } from "./useSignOut";
 
 interface Props {
   isOpen: boolean;
   onClose: () => void;
 }
 
+/** The admin console's sign-out dialog; the app itself uses settings/SignOutSheet. */
 export default function SignOutModal({ isOpen, onClose }: Props) {
-  const router = useRouter();
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function handleSignOut() {
-    setLoading(true);
-    setError(null);
-    // Sync offline-queued expenses while this user's session still exists —
-    // after logout they'd either be lost or sync into the next account.
-    if (navigator.onLine) await flushQueue();
-    // The session cookies are httpOnly, so only the server can clear them.
-    // If that call fails, the user is still signed in — say so instead of
-    // pretending it worked.
-    const res = await fetch("/api/auth/logout", { method: "POST" }).catch(() => null);
-    if (!res?.ok) {
-      setError("Couldn't sign out. Check your connection and try again.");
-      setLoading(false);
-      return;
-    }
-    await clearLocalUserState();
-    router.push("/login");
-    router.refresh();
-  }
+  const { signOut, loading, error } = useSignOut();
 
   if (!isOpen) return null;
 
@@ -91,7 +68,7 @@ export default function SignOutModal({ isOpen, onClose }: Props) {
             Cancel
           </button>
           <button
-            onClick={handleSignOut}
+            onClick={signOut}
             disabled={loading}
             className="flex-1 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-white text-sm font-semibold transition-colors disabled:opacity-60"
           >

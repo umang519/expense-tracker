@@ -1,4 +1,4 @@
-import Link from "next/link";
+import HeroBackLink from "@/components/HeroBackLink";
 import HeroHeader from "@/components/HeroHeader";
 import { formatAmount } from "@/lib/format";
 import type { MonthOutlook } from "@/lib/recurringOverview";
@@ -15,11 +15,7 @@ export default function RecurringHero({ outlook, monthName, currency, onAdd }: P
   return (
     <HeroHeader>
       <div className="flex min-h-11 items-center">
-        <Link href="/settings" aria-label="Back to settings" className="-ml-3 flex h-11 w-11 items-center justify-center">
-          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M15 5l-7 7 7 7" />
-          </svg>
-        </Link>
+        <HeroBackLink href="/settings" label="Back to settings" />
         <h1 className="flex-1 text-base font-semibold">Recurring</h1>
         <button
           type="button"
