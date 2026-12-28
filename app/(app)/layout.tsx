@@ -1,9 +1,9 @@
 import { cookies } from "next/headers";
-import { Manrope } from "next/font/google";
 import { redirect } from "next/navigation";
 import { verifyJWT } from "@/lib/auth";
 import { connectDB } from "@/lib/db";
 import User from "@/models/User";
+import AppShell from "@/components/AppShell";
 import QueryProvider from "@/components/QueryProvider";
 import { CurrencyProvider } from "@/components/CurrencyProvider";
 import BottomNav from "@/components/BottomNav";
@@ -11,9 +11,6 @@ import RecurringAutoGenerate from "@/components/RecurringAutoGenerate";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 import OfflineIndicator from "@/components/OfflineIndicator";
 import OfflineSyncProvider from "@/components/OfflineSyncProvider";
-
-// latin-ext carries the ₹ glyph, which is on every screen.
-const manrope = Manrope({ subsets: ["latin", "latin-ext"], variable: "--font-manrope" });
 
 // Client pages (categories, transactions) and the global add-expense sheet
 // can't read the user server-side themselves, so the display currency is
@@ -36,14 +33,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <QueryProvider>
       <CurrencyProvider currency={currency}>
-        <div className={`app-shell font-app ${manrope.variable}`}>
+        <AppShell>
           <ServiceWorkerRegister />
           <RecurringAutoGenerate />
           <OfflineIndicator />
           <OfflineSyncProvider />
           <div className="bg-app-canvas pb-[calc(4.5rem+env(safe-area-inset-bottom))]">{children}</div>
           <BottomNav />
-        </div>
+        </AppShell>
       </CurrencyProvider>
     </QueryProvider>
   );

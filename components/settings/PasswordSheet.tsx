@@ -4,9 +4,8 @@ import { useState, type FormEvent } from "react";
 import BottomSheet from "@/components/BottomSheet";
 import { FIELD, FIELD_LABEL, FORM_ERROR, PRIMARY_BUTTON } from "@/components/fieldStyles";
 import PasswordInput from "@/components/PasswordInput";
+import { MIN_PASSWORD_LENGTH as MIN_LENGTH } from "@/lib/passwordRules";
 import { useChangePassword } from "./useAccount";
-
-const MIN_LENGTH = 8;
 
 export default function PasswordSheet({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const [current, setCurrent] = useState("");

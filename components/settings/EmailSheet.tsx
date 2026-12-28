@@ -2,10 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import BottomSheet from "@/components/BottomSheet";
+import CodeInput, { CODE_LENGTH } from "@/components/CodeInput";
 import { FIELD, FIELD_LABEL, FORM_ERROR, PRIMARY_BUTTON } from "@/components/fieldStyles";
 import { useConfirmEmailChange, useRequestEmailChange } from "./useAccount";
-
-const CODE_LENGTH = 6;
 
 interface Props {
   currentEmail: string;
@@ -43,19 +42,7 @@ export default function EmailSheet({ currentEmail, onClose, onSaved }: Props) {
             <label htmlFor="email-code" className="mb-2 block text-[15px] text-app-muted">
               Enter the 6-digit code we sent to <span className="break-all font-semibold text-app-ink">{email.trim()}</span>
             </label>
-            <input
-              key="code"
-              id="email-code"
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={CODE_LENGTH}
-              autoFocus
-              value={code}
-              onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-              placeholder="000000"
-              className={`${FIELD} text-center text-xl tracking-[0.4em] tabular-nums`}
-            />
+            <CodeInput id="email-code" value={code} onChange={setCode} />
           </div>
         ) : (
           <>
@@ -66,7 +53,6 @@ export default function EmailSheet({ currentEmail, onClose, onSaved }: Props) {
             <div>
               <label htmlFor="new-email" className={FIELD_LABEL}>New email</label>
               <input
-                key="email"
                 id="new-email"
                 type="email"
                 autoComplete="email"

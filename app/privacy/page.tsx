@@ -53,7 +53,7 @@ export default function PrivacyPolicyPage() {
 
       <h2>Cookies</h2>
       <p>
-        We use two cookies, both <code>httpOnly</code> (invisible to page scripts) and used only to
+        We use two cookies, both <code>httpOnly</code>{" "}(invisible to page scripts) and used only to
         keep you signed in: a short-lived login token, and an optional longer-lived one if you check
         &quot;remember me&quot; at login. Neither is used for tracking or advertising.
       </p>

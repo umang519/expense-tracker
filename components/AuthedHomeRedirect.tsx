@@ -19,10 +19,8 @@ export default function AuthedHomeRedirect() {
   }, [router]);
 
   return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-950">
-      <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-violet-600 text-white text-2xl font-bold animate-pulse">
-        O
-      </div>
+    <main className="flex min-h-screen items-center justify-center bg-app-hero text-app-hero-ink">
+      <p className="animate-pulse text-3xl font-semibold tracking-[-0.02em] motion-reduce:animate-none">Outlay</p>
     </main>
   );
 }

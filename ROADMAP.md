@@ -534,7 +534,8 @@ Web Activity, no native rewrite). Done screen by screen, with no API or business
 - [x] Categories and budgets (`components/categories/`); one sheet edits name, colour and monthly limit
 - [x] Recurring (`components/recurring/`); shows the month's total and each entry's next date
 - [x] Settings (`components/settings/`); a short list with current values, each opening its own sheet
-- [ ] Login/register and the landing page
+- [x] Signed-out screens (`components/auth/`), landing page (`components/landing/`, drawn with the app's own
+      month curve from sample data), Privacy and Terms
 - [ ] App icon, theme colour and splash to match
 
 ---
