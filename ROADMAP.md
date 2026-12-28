@@ -518,7 +518,7 @@ competitor.
 No new work. Kept only as a pointer to `PRODUCTIZATION_PLAN.md`'s "where billing/gating would plug in"
 notes — revisit only if the open-source decision changes.
 
-### Phase 29 — "Month curve" redesign — in progress
+### Phase 29 — "Month curve" redesign ✅ COMPLETE
 
 Calm, premium redesign of the user app ahead of a Play Store release (the PWA wrapped as a Trusted
 Web Activity, no native rewrite). Done screen by screen, with no API or business-logic changes.
@@ -536,7 +536,7 @@ Web Activity, no native rewrite). Done screen by screen, with no API or business
 - [x] Settings (`components/settings/`); a short list with current values, each opening its own sheet
 - [x] Signed-out screens (`components/auth/`), landing page (`components/landing/`, drawn with the app's own
       month curve from sample data), Privacy and Terms
-- [ ] App icon, theme colour and splash to match
+- [x] App icon (`scripts/generate-icons.mjs`), theme colour and launch screen (`lib/brand.ts`), offline and crash screens
 
 ---
 

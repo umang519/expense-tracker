@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { BRAND_COLOR } from "@/lib/brand";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -27,8 +28,10 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#f9fafb",
-    theme_color: "#7c3aed",
+    // Android builds the launch screen from this and the icon. Same colour as the
+    // icon's own background and the app's header, so one runs into the next.
+    background_color: BRAND_COLOR,
+    theme_color: BRAND_COLOR,
     orientation: "portrait",
     icons: [
       {
@@ -38,7 +41,7 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: "any",
       },
       {
-        src: "/icon-192.png",
+        src: "/icon-maskable-192.png",
         sizes: "192x192",
         type: "image/png",
         purpose: "maskable",
@@ -50,7 +53,7 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: "any",
       },
       {
-        src: "/icon-512.png",
+        src: "/icon-maskable-512.png",
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",

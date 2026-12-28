@@ -21,25 +21,24 @@ function subscribe(callback: () => void): () => void {
 const getOnline = () => navigator.onLine;
 const getPendingCount = () => getQueue().length;
 
+function statusText(online: boolean, pendingCount: number): string | null {
+  const expenses = `${pendingCount} expense${pendingCount === 1 ? "" : "s"}`;
+  if (online) return pendingCount === 0 ? null : `Syncing ${expenses}…`;
+  return pendingCount === 0 ? "You're offline" : `You're offline. ${expenses} will sync when you're back.`;
+}
+
+/** A strip above the header, in the page's flow so it never covers anything. */
 export default function OfflineIndicator() {
   const online = useSyncExternalStore(subscribe, getOnline, () => true);
   const pendingCount = useSyncExternalStore(subscribe, getPendingCount, () => 0);
+  const text = statusText(online, pendingCount);
 
-  if (online && pendingCount === 0) return null;
-
-  const label = online
-    ? `Syncing ${pendingCount} offline expense${pendingCount !== 1 ? "s" : ""}…`
-    : pendingCount > 0
-    ? `Offline · ${pendingCount} expense${pendingCount !== 1 ? "s" : ""} queued`
-    : "You're offline";
-
+  // Always rendered: screen readers only announce changes inside an existing status region.
   return (
-    <div
-      className={`fixed top-0 left-0 right-0 z-50 py-1.5 px-4 text-center text-xs font-medium text-white ${
-        online ? "bg-violet-600" : "bg-gray-800"
-      }`}
-    >
-      {label}
+    <div role="status" className="sticky top-0 z-30">
+      {text && (
+        <p className="bg-app-hero-control px-4 py-2 text-center text-[13px] font-medium text-app-hero-ink">{text}</p>
+      )}
     </div>
   );
 }

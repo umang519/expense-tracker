@@ -104,7 +104,7 @@ Expenses are the single source of truth.
 - Mobile-first Tailwind (design ~380px up). Amount inputs use `inputMode="decimal"`.
 - User-app colours come from the `app-*` tokens in `app/globals.css` (e.g. `bg-app-surface`,
   `text-app-muted`), which handle dark mode themselves. Use them for new UI instead of
-  `gray-*`/`violet-*` classes. Screens not redesigned yet still use the old classes (ROADMAP Phase 29).
+  `gray-*`/`violet-*` classes. App icons are drawn by `scripts/generate-icons.mjs`, not edited by hand.
 - Prefer Server Components for reads; Client Components only where interactivity is needed.
 - Small, focused components. Keep business logic in `lib/` and route handlers, not in JSX.
 

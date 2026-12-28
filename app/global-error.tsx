@@ -2,6 +2,10 @@
 
 import * as Sentry from "@sentry/nextjs";
 import { useEffect } from "react";
+import AppShell from "@/components/AppShell";
+import { PRIMARY_BUTTON } from "@/components/fieldStyles";
+import { applyTheme, getStoredTheme } from "@/lib/theme";
+import "./globals.css";
 
 // Replaces the root layout entirely when an error escapes every other
 // boundary, so it must render its own <html>/<body> per the App Router
@@ -15,21 +19,23 @@ export default function GlobalError({
     Sentry.captureException(error);
   }, [error]);
 
+  // The root layout's theme script is gone along with the layout.
+  useEffect(() => applyTheme(getStoredTheme()), []);
+
   return (
     <html lang="en">
-      <body className="antialiased bg-white dark:bg-gray-950">
-        <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center">
-          <h1 className="text-xl font-semibold text-gray-900 dark:text-gray-100">Something went wrong</h1>
-          <p className="text-sm text-gray-500 dark:text-gray-400">
-            We&apos;ve been notified and are looking into it.
-          </p>
-          <button
-            onClick={() => window.location.reload()}
-            className="rounded-lg bg-violet-600 px-4 py-2 text-sm font-medium text-white hover:bg-violet-700"
-          >
-            Reload
-          </button>
-        </div>
+      <body className="antialiased">
+        <AppShell>
+          <main className="flex min-h-dvh flex-col items-center justify-center bg-app-canvas px-6 text-center text-app-ink">
+            <h1 className="text-2xl font-semibold tracking-[-0.02em]">Outlay stopped working</h1>
+            <p className="mb-8 mt-2 text-[15px] text-app-muted">
+              The error has been reported. Reloading usually fixes it.
+            </p>
+            <button type="button" onClick={() => window.location.reload()} className={`${PRIMARY_BUTTON} max-w-xs`}>
+              Reload
+            </button>
+          </main>
+        </AppShell>
       </body>
     </html>
   );

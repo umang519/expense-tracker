@@ -91,7 +91,6 @@ test("the evening reminder only shows as on once the server has saved it", async
     PushManager.prototype.subscribe = async () => (current = subscription) as never;
     PushManager.prototype.getSubscription = async () => current as never;
   });
-  await page.route("**/api/push/vapid-key", (route) => route.fulfill({ json: { publicKey: "AAAA" } }));
   await login(page);
   await page.goto("/settings");
   const reminder = page.getByRole("switch", { name: "Evening reminder" });

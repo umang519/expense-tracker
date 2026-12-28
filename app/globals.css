@@ -10,9 +10,8 @@
 }
 
 /* ── User app tokens ─────────────────────────────────────────────────────
-   Defined on .app-shell (app/(app)/layout.tsx), same approach as the admin
-   console below. Screens move onto these one at a time; ones not redesigned
-   yet still use Tailwind's gray/violet classes directly.
+   Defined on .app-shell (components/AppShell.tsx), same approach as the admin
+   console below. --app-hero is repeated in lib/brand.ts.
    The hero stays dark in both themes, so most of its tokens are set once.
    Text/background pairs are chosen for >= 4.5:1 contrast. */
 .app-shell {
