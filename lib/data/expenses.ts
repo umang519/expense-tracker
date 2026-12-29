@@ -1,8 +1,11 @@
 import { connectDB } from "@/lib/db";
+import { DELETED_CATEGORY } from "@/lib/deletedCategory";
 import Expense from "@/models/Expense";
 import Category from "@/models/Category";
 import type { PopulatedExpense, Category as CategoryDTO } from "@/lib/types";
 import type { Types } from "mongoose";
+
+type PopulatedCategory = { _id: Types.ObjectId; name: string; color: string };
 
 // Shared by the /api/expenses and /api/categories routes and server components
 // that need the same data at render time (dashboard, month page) to avoid a
@@ -23,10 +26,13 @@ export async function getExpensesForMonth(
   };
 
   const expenses = await Expense.find(filter)
-    .populate<{ categoryId: { _id: Types.ObjectId; name: string; color: string } }>(
-      "categoryId",
-      "name color"
-    )
+    .populate<{ categoryId: PopulatedCategory }>({
+      path: "categoryId",
+      select: "name color",
+      // Without this, a missing category comes back as null and its id is lost.
+      transform: (category: PopulatedCategory | null, id: Types.ObjectId) =>
+        category ?? { _id: id, ...DELETED_CATEGORY },
+    })
     .sort({ date: -1, _id: -1 })
     .lean();
 

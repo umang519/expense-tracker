@@ -1,5 +1,6 @@
 import { unstable_cache, revalidateTag } from "next/cache";
 import { connectDB } from "@/lib/db";
+import { DELETED_CATEGORY } from "@/lib/deletedCategory";
 import Expense from "@/models/Expense";
 import Transaction from "@/models/Transaction";
 import Budget from "@/models/Budget";
@@ -25,6 +26,17 @@ export function summaryCacheTag(userId: string): string {
 // `{ expire: 0 }` is the Route Handler equivalent.
 export function revalidateSummaryCache(userId: string): void {
   revalidateTag(summaryCacheTag(userId), { expire: 0 });
+}
+
+/**
+ * Joins each row's category as `category`. A row whose category is gone is kept,
+ * under a placeholder, because dropping it would understate the total.
+ */
+function joinCategory(localField: string): PipelineStage.FacetPipelineStage[] {
+  return [
+    { $lookup: { from: "categories", localField, foreignField: "_id", as: "category" } },
+    { $set: { category: { $ifNull: [{ $first: "$category" }, DELETED_CATEGORY] } } },
+  ];
 }
 
 export interface BudgetRef {
@@ -72,8 +84,7 @@ export async function fetchMonthlySummary(
   const pipeline: PipelineStage[] = [
     { $match: { userId: uid, date: { $gte: start, $lt: end } } },
     { $group: { _id: "$categoryId", total: { $sum: "$amount" } } },
-    { $lookup: { from: "categories", localField: "_id", foreignField: "_id", as: "category" } },
-    { $unwind: "$category" },
+    ...joinCategory("_id"),
     {
       $project: {
         _id: 0,
@@ -185,8 +196,7 @@ export async function fetchYearlySummary(userId: string, year: number): Promise<
         total: { $sum: "$amount" },
       },
     },
-    { $lookup: { from: "categories", localField: "_id.categoryId", foreignField: "_id", as: "category" } },
-    { $unwind: "$category" },
+    ...joinCategory("_id.categoryId"),
     {
       $project: {
         _id: 0,
@@ -280,16 +290,15 @@ export async function fetchYearlySummary(userId: string, year: number): Promise<
     { $match: { userId: uid, date: { $gte: start, $lt: end } } },
     { $sort: { amount: -1 } },
     { $limit: 1 },
-    { $lookup: { from: "categories", localField: "categoryId", foreignField: "_id", as: "cat" } },
-    { $unwind: "$cat" },
+    ...joinCategory("categoryId"),
     {
       $project: {
         _id: 0,
         amount: 1,
         note: 1,
         date: 1,
-        categoryName: "$cat.name",
-        categoryColor: "$cat.color",
+        categoryName: "$category.name",
+        categoryColor: "$category.color",
       },
     },
   ]);
