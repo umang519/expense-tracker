@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import { getActiveUserFromRequest } from "@/lib/session";
 import { RecurringExpenseUpdateSchema } from "@/lib/validation";
 import { dayBefore, parseYmd } from "@/lib/recurring";
+import { logDueExpenses } from "@/lib/services/recurringLogging";
 import { todayInIndia } from "@/lib/today";
 import RecurringExpense from "@/models/RecurringExpense";
 import Category from "@/models/Category";
@@ -72,6 +73,9 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   }
 
   if (parsed.data.isActive) await skipPausedPeriod(id, auth.userId);
+  // What was due before the pause is still owed, and resuming would skip it.
+  // Logged before the update, so with the amount it had when it fell due.
+  const generated = parsed.data.isActive === false ? await logDueExpenses(auth.userId, id) : 0;
 
   const entry = await RecurringExpense.findOneAndUpdate(
     { _id: id, userId: auth.userId },
@@ -80,7 +84,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   ).populate("categoryId", "name color");
 
   if (!entry) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  return NextResponse.json({ recurring: entry });
+  return NextResponse.json({ recurring: entry, generated });
 }
 
 export async function DELETE(req: NextRequest, { params }: Params) {

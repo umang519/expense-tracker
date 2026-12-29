@@ -11,6 +11,11 @@ const KEY = "recurring_just_logged";
 const listeners = new Set<() => void>();
 let count = 0;
 
+/** Has the dashboard say, on its next visit, that this many were logged. */
+export function announceLogged(logged: number) {
+  sessionStorage.setItem(KEY, String(logged));
+}
+
 function subscribe(callback: () => void): () => void {
   listeners.add(callback);
   return () => listeners.delete(callback);

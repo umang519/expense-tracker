@@ -5,6 +5,34 @@ function ymdFromToday(days: number): string {
   return new Date(Date.now() + days * 86_400_000).toISOString().substring(0, 10);
 }
 
+test("pausing logs an expense that was already due, and says so", async ({ page }) => {
+  await login(page);
+  // The app has already logged what's due this session, so this one is left waiting.
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("recurring_generated"))).toBe("1");
+  const { categories } = await (await page.request.get("/api/categories")).json();
+  const startDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());
+  const created = await page.request.post("/api/recurring", {
+    data: { categoryId: categories[0]._id, amount: 321, note: "e2e-gym", frequency: "monthly", startDate },
+  });
+  const { recurring } = await created.json();
+
+  await page.goto("/recurring");
+  const row = page.locator("main li").filter({ hasText: "e2e-gym" });
+  await row.getByRole("button", { name: "More options" }).click();
+  await row.getByRole("button", { name: "Pause" }).click();
+  await expect(page.getByRole("heading", { name: "Paused" })).toBeVisible();
+
+  await page.goto("/dashboard");
+  await expect(page.getByText("1 recurring expense auto-logged today")).toBeVisible();
+  const expense = page.locator("li").filter({ hasText: "e2e-gym" });
+  await expect(expense).toContainText("₹321");
+
+  // Leave nothing for the other specs.
+  await page.request.delete(`/api/recurring/${recurring._id}`);
+  const { expenses } = await (await page.request.get(`/api/expenses?month=${startDate.slice(0, 7)}`)).json();
+  for (const e of expenses) if (e.note === "e2e-gym") await page.request.delete(`/api/expenses/${e._id}`);
+});
+
 test("add, pause, resume, edit and delete a recurring expense", async ({ page }) => {
   await login(page);
   await page.goto("/recurring");

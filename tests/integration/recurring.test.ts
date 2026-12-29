@@ -192,6 +192,51 @@ describe("recurring expenses — pausing and resuming", () => {
     expect(await expenseDates()).toEqual(["2026-07-05", "2026-11-05"]);
   });
 
+  // The app logs due expenses when it's opened, so one left open for days has some waiting.
+  it("pausing first logs what was already due, whether or not it's ever resumed", async () => {
+    const id = await createTemplate({ categoryId, amount: 65, frequency: "weekdays", startDate: "2026-07-01" });
+    expect(await generate()).toBe(1);
+
+    setToday("2026-07-03");
+    const paused = await patchTemplate(id, { isActive: false });
+    expect((await paused.json()).generated).toBe(2);
+    expect(await expenseDates()).toEqual(["2026-07-01", "2026-07-02", "2026-07-03"]);
+
+    setToday("2026-07-08");
+    await patchTemplate(id, { isActive: true });
+    expect(await generate()).toBe(1);
+    expect(await expenseDates()).toEqual(["2026-07-01", "2026-07-02", "2026-07-03", "2026-07-08"]);
+  });
+
+  it("pausing an entry that's already paused logs nothing", async () => {
+    const id = await createTemplate({ categoryId, amount: 65, frequency: "weekdays", startDate: "2026-07-01" });
+    await patchTemplate(id, { isActive: false });
+    setToday("2026-07-08");
+    await patchTemplate(id, { isActive: false });
+    expect(await expenseDates()).toEqual(["2026-07-01"]);
+  });
+
+  it("logs with the old amount when the amount changes in the same request as the pause", async () => {
+    const id = await createTemplate({ categoryId, amount: 65, frequency: "weekdays", startDate: "2026-07-01" });
+    await patchTemplate(id, { isActive: false, amount: 90 });
+    expect(await expenseDates(65)).toEqual(["2026-07-01"]);
+    expect(await expenseDates(90)).toEqual([]);
+  });
+
+  it("pausing and opening the app at the same moment doesn't log twice", async () => {
+    const id = await createTemplate({ categoryId, amount: 65, frequency: "weekdays", startDate: "2026-07-01" });
+    setToday("2026-07-10");
+    await Promise.all([patchTemplate(id, { isActive: false }), generate()]);
+    expect(await expenseDates()).toEqual(weekdaysBetween("2026-07-01", "2026-07-10"));
+  });
+
+  it("pausing one entry leaves the others alone", async () => {
+    const id = await createTemplate({ categoryId, amount: 65, frequency: "weekdays", startDate: "2026-07-01" });
+    await createTemplate({ categoryId, amount: 500, frequency: "weekdays", startDate: "2026-07-01" });
+    await patchTemplate(id, { isActive: false });
+    expect(await expenseDates(500)).toEqual([]);
+  });
+
   it("logs an expense due on the day it is resumed", async () => {
     const id = await createTemplate({ categoryId, amount: 1000, frequency: "monthly", startDate: "2026-07-05" });
     await patchTemplate(id, { isActive: false });
@@ -237,6 +282,15 @@ describe("recurring expenses — pausing and resuming", () => {
     setToday("2026-10-10");
     expect((await patchTemplate(String(foreign._id), { isActive: true })).status).toBe(404);
     expect(await RecurringExpense.findById(foreign._id).lean()).toMatchObject({ isActive: false, lastGeneratedDate });
+  });
+
+  it("can't pause another user's entry or log its expenses", async () => {
+    const foreign = await RecurringExpense.create({
+      userId: otherUserId, categoryId, amount: 10, frequency: "weekdays", startDate: new Date("2026-07-01T00:00:00.000Z"),
+    });
+    expect((await patchTemplate(String(foreign._id), { isActive: false })).status).toBe(404);
+    expect(await Expense.countDocuments()).toBe(0);
+    expect(await RecurringExpense.findById(foreign._id).lean()).toMatchObject({ isActive: true });
   });
 });
 

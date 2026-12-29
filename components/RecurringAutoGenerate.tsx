@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { announceLogged } from "./RecurringLoggedBanner";
 
 export default function RecurringAutoGenerate() {
   const qc = useQueryClient();
@@ -15,8 +16,7 @@ export default function RecurringAutoGenerate() {
         sessionStorage.setItem("recurring_generated", "1");
         const count = data.generated ?? 0;
         if (count > 0) {
-          // Store count so the dashboard banner can display it
-          sessionStorage.setItem("recurring_just_logged", String(count));
+          announceLogged(count);
           qc.invalidateQueries({ queryKey: ["expenses"] });
           qc.invalidateQueries({ queryKey: ["summary"] });
         }
