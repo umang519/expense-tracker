@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import AuthedHomeRedirect from "@/components/AuthedHomeRedirect";
@@ -7,6 +7,7 @@ import FeatureExamples from "@/components/landing/FeatureExamples";
 import LandingHero from "@/components/landing/LandingHero";
 import SiteLinks from "@/components/SiteLinks";
 import { verifyJWT } from "@/lib/auth";
+import { detectInstallPlatform } from "@/lib/installPlatform";
 
 const FACTS = [
   "Add expenses with no signal, and they sync when you're back online",
@@ -26,10 +27,13 @@ export default async function RootPage() {
     return <AppShell><AuthedHomeRedirect /></AppShell>;
   }
 
+  // Known on the server, so the button is there from the start and nothing jumps.
+  const installPlatform = detectInstallPlatform((await headers()).get("user-agent") ?? "");
+
   return (
     <AppShell>
       <main className="min-h-screen bg-app-canvas">
-        <LandingHero />
+        <LandingHero installPlatform={installPlatform} />
         <div className="mx-auto max-w-lg px-6 pb-10 pt-12 lg:max-w-5xl lg:pt-20">
           <FeatureExamples />
 
