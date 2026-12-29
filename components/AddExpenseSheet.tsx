@@ -285,7 +285,9 @@ export default function AddExpenseSheet({ isOpen, onClose, initialExpense }: Pro
     setError("");
     const parsed = parseFloat(amount);
     if (!amount || isNaN(parsed) || parsed <= 0) { setError("Enter a valid amount"); return; }
-    if (!categoryId) { setError("Select a category"); return; }
+    // The chosen one can be gone: deleted or, for a repeated expense, archived.
+    const isGone = allCategories.length > 0 && !categories.some((c) => c._id === categoryId);
+    if (!categoryId || isGone) { setError("Select a category"); return; }
 
     const payload = { date, categoryId, amount: parsed, note: note.trim() };
     if (isEdit) { editMutation.mutate(payload); return; }

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
+import { DELETED_CATEGORY } from "@/lib/deletedCategory";
 import { getActiveUserFromRequest } from "@/lib/session";
 import Expense from "@/models/Expense";
 import Transaction from "@/models/Transaction";
@@ -62,7 +63,7 @@ export async function GET(req: NextRequest) {
     ["Date", "Category", "Amount", "Note"].map(csvEscape).join(","),
     ...expenses.map((e) => {
       const date = new Date(e.date).toISOString().substring(0, 10);
-      const category = (e.categoryId as unknown as { name: string } | null)?.name ?? "";
+      const category = (e.categoryId as unknown as { name: string } | null)?.name ?? DELETED_CATEGORY.name;
       return [date, category, e.amount, e.note ?? ""].map(csvEscape).join(",");
     }),
   ];
