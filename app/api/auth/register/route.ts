@@ -1,10 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
+import * as Sentry from "@sentry/nextjs";
 import { connectDB } from "@/lib/db";
 import { hashPassword } from "@/lib/auth";
 import { RegisterSchema } from "@/lib/validation";
 import { sendEmail, otpEmail } from "@/lib/email";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
+import { deleteAccount } from "@/lib/services/deleteAccount";
 import User from "@/models/User";
 import Category from "@/models/Category";
 
@@ -73,8 +75,9 @@ export async function POST(req: NextRequest) {
       html,
       text,
     });
-  } catch {
-    await User.findByIdAndDelete(user._id);
+  } catch (err) {
+    Sentry.captureException(err, { tags: { area: "auth", action: "register_email" } });
+    await deleteAccount(user._id.toString());
     return NextResponse.json({ error: "Failed to send verification email. Please try again." }, { status: 500 });
   }
 

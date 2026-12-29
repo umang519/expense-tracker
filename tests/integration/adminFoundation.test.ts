@@ -45,7 +45,7 @@ function request(url: string, method: string, cookie = "", body?: unknown) {
 }
 
 async function createUser(email: string, role: "user" | "admin") {
-  const user = await User.create({ email, role, passwordHash: await auth.hashPassword(PASSWORD) });
+  const user = await User.create({ isEmailVerified: true, email, role, passwordHash: await auth.hashPassword(PASSWORD) });
   const userId = String(user._id);
   const access = await auth.signJWT({ sub: userId, email, role });
   return { user, userId, cookie: `${auth.COOKIE_NAME}=${access}` };

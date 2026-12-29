@@ -46,7 +46,9 @@ export async function POST(req: NextRequest) {
 
   await User.findByIdAndUpdate(user.userId, {
     email: doc.pendingEmail,
-    $unset: { pendingEmail: 1, emailOtp: 1, emailOtpExpiresAt: 1 },
+    // The code went to the new address, so entering it proves that address.
+    isEmailVerified: true,
+    $unset: { pendingEmail: 1, emailOtp: 1, emailOtpExpiresAt: 1, verifyOtp: 1, verifyOtpExpiresAt: 1 },
   });
 
   return NextResponse.json({ ok: true, email: doc.pendingEmail });
