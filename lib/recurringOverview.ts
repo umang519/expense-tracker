@@ -14,8 +14,6 @@ export interface RecurringRow {
   status: RecurringStatus;
   /** The first date after today; null once the schedule has ended. */
   nextDate: Date | null;
-  /** For a paused entry, how many expenses resuming it would log straight away. */
-  missed: number;
 }
 
 export interface MonthOutlook {
@@ -37,12 +35,8 @@ function nextDueDate(entry: RecurringEntry, today: Date): Date | null {
 
 function toRow(entry: RecurringEntry, today: Date): RecurringRow {
   const nextDate = nextDueDate(entry, today);
-  if (!nextDate) return { entry, status: "ended", nextDate, missed: 0 };
-  if (entry.isActive) return { entry, status: "active", nextDate, missed: 0 };
-  const missed = getDueDates(
-    entry.frequency, new Date(entry.startDate), toDate(entry.endDate), toDate(entry.lastGeneratedDate), today
-  ).length;
-  return { entry, status: "paused", nextDate, missed };
+  if (!nextDate) return { entry, status: "ended", nextDate };
+  return { entry, status: entry.isActive ? "active" : "paused", nextDate };
 }
 
 /** Every entry with its status, soonest next date first. `today` is YYYY-MM-DD. */

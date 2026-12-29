@@ -19,6 +19,7 @@ let generateRoute: typeof import("@/app/api/recurring/generate/route");
 let signJWT: typeof import("@/lib/auth").signJWT;
 let Category: typeof import("@/models/Category").default;
 let Expense: typeof import("@/models/Expense").default;
+let RecurringExpense: typeof import("@/models/RecurringExpense").default;
 
 const userId = new Types.ObjectId().toString();
 const otherUserId = new Types.ObjectId().toString();
@@ -35,6 +36,7 @@ beforeAll(async () => {
   signJWT = (await import("@/lib/auth")).signJWT;
   Category = (await import("@/models/Category")).default;
   Expense = (await import("@/models/Expense")).default;
+  RecurringExpense = (await import("@/models/RecurringExpense")).default;
 });
 
 afterAll(async () => {
@@ -170,6 +172,71 @@ describe("recurring expenses — editing a running template", () => {
     expect(a + b).toBe(weekdaysBetween("2026-07-01", "2026-07-10").length);
     const all = await expenseDates();
     expect(new Set(all).size).toBe(all.length);
+  });
+});
+
+describe("recurring expenses — pausing and resuming", () => {
+  it("skips the dates that fell due while paused, then carries on", async () => {
+    const id = await createTemplate({ categoryId, amount: 1000, frequency: "monthly", startDate: "2026-07-05" });
+    setToday("2026-07-06");
+    expect(await generate()).toBe(1);
+    await patchTemplate(id, { isActive: false });
+
+    setToday("2026-10-10");
+    expect(await generate()).toBe(0);
+    expect((await patchTemplate(id, { isActive: true })).status).toBe(200);
+    expect(await generate()).toBe(0);
+
+    setToday("2026-11-05");
+    expect(await generate()).toBe(1);
+    expect(await expenseDates()).toEqual(["2026-07-05", "2026-11-05"]);
+  });
+
+  it("logs an expense due on the day it is resumed", async () => {
+    const id = await createTemplate({ categoryId, amount: 1000, frequency: "monthly", startDate: "2026-07-05" });
+    await patchTemplate(id, { isActive: false });
+
+    setToday("2026-09-05");
+    await patchTemplate(id, { isActive: true });
+    expect(await generate()).toBe(1);
+    expect(await expenseDates()).toEqual(["2026-09-05"]);
+  });
+
+  it("doesn't log today twice when paused and resumed on the same day", async () => {
+    const id = await createTemplate({ categoryId, amount: 65, frequency: "weekdays", startDate: "2026-07-01" });
+    expect(await generate()).toBe(1);
+
+    await patchTemplate(id, { isActive: false });
+    await patchTemplate(id, { isActive: true });
+    expect(await generate()).toBe(0);
+  });
+
+  it("uses India's day when resuming just after midnight there", async () => {
+    const id = await createTemplate({ categoryId, amount: 1000, frequency: "monthly", startDate: "2026-07-31" });
+    await patchTemplate(id, { isActive: false });
+
+    vi.setSystemTime(new Date("2026-07-31T19:00:00.000Z")); // 12:30 am IST, 1 August
+    await patchTemplate(id, { isActive: true });
+    expect(await generate()).toBe(0);
+  });
+
+  it("still catches up when an entry that was never paused is sent isActive: true", async () => {
+    const id = await createTemplate({ categoryId, amount: 65, frequency: "weekdays", startDate: "2026-07-01" });
+    setToday("2026-07-03");
+    await patchTemplate(id, { isActive: true });
+    expect(await generate()).toBe(3);
+  });
+
+  it("can't resume or move another user's entry", async () => {
+    const lastGeneratedDate = new Date("2026-07-05T00:00:00.000Z");
+    const foreign = await RecurringExpense.create({
+      userId: otherUserId, categoryId, amount: 10, frequency: "monthly",
+      startDate: lastGeneratedDate, lastGeneratedDate, isActive: false,
+    });
+
+    setToday("2026-10-10");
+    expect((await patchTemplate(String(foreign._id), { isActive: true })).status).toBe(404);
+    expect(await RecurringExpense.findById(foreign._id).lean()).toMatchObject({ isActive: false, lastGeneratedDate });
   });
 });
 

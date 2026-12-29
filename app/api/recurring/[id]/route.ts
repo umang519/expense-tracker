@@ -2,12 +2,24 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectDB } from "@/lib/db";
 import { getActiveUserFromRequest } from "@/lib/session";
 import { RecurringExpenseUpdateSchema } from "@/lib/validation";
-import { parseYmd } from "@/lib/recurring";
+import { dayBefore, parseYmd } from "@/lib/recurring";
+import { todayInIndia } from "@/lib/today";
 import RecurringExpense from "@/models/RecurringExpense";
 import Category from "@/models/Category";
 import { Types } from "mongoose";
 
 type Params = { params: Promise<{ id: string }> };
+
+// Resuming must not log what fell due while paused, so everything up to
+// yesterday counts as handled; an expense due today is still logged. Matching
+// only paused entries keeps a repeated isActive: true from skipping due dates.
+// Runs before the entry is made active, so generate can't catch up in between.
+async function skipPausedPeriod(id: string, userId: string) {
+  await RecurringExpense.updateOne(
+    { _id: id, userId, isActive: false },
+    { $max: { lastGeneratedDate: dayBefore(todayInIndia()) } }
+  );
+}
 
 export async function PATCH(req: NextRequest, { params }: Params) {
   const auth = await getActiveUserFromRequest(req);
@@ -43,7 +55,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   const update: Record<string, unknown> = { ...parsed.data };
 
   // Edits apply to upcoming entries only. lastGeneratedDate is deliberately
-  // left untouched: resetting it here (as this route used to) made the next
+  // left untouched here: resetting it here (as this route used to) made the next
   // generate run re-log every date since startDate — e.g. changing just the
   // amount of a months-old weekday template duplicated months of expenses,
   // because the edit form always re-sends the unchanged startDate.
@@ -58,6 +70,8 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       update.endDate = null;
     }
   }
+
+  if (parsed.data.isActive) await skipPausedPeriod(id, auth.userId);
 
   const entry = await RecurringExpense.findOneAndUpdate(
     { _id: id, userId: auth.userId },

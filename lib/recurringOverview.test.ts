@@ -45,12 +45,11 @@ describe("recurringRows", () => {
 
   it("marks an entry ended when no date is left before its end date", () => {
     const [row] = recurringRows([entry({ endDate: iso("2027-01-04"), isActive: false })], "2026-12-28");
-    expect(row).toMatchObject({ status: "ended", nextDate: null, missed: 0 });
+    expect(row).toMatchObject({ status: "ended", nextDate: null });
   });
 
-  it("counts what resuming a paused entry would log", () => {
-    const paused = entry({ isActive: false, lastGeneratedDate: iso("2026-10-05") });
-    expect(recurringRows([paused], "2026-12-28")[0]).toMatchObject({ status: "paused", missed: 2 });
+  it("marks an entry paused while dates are left", () => {
+    expect(recurringRows([entry({ isActive: false })], "2026-12-28")[0].status).toBe("paused");
   });
 
   it("sorts by next date with ended entries last", () => {
