@@ -32,13 +32,12 @@ function longDay(iso: string): string {
   return new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 }
 
-function describe({ entry, status, nextDate, missed }: RecurringRow): string {
+function describe({ entry, status, nextDate }: RecurringRow): string {
   const parts = [FREQUENCY_LABEL[entry.frequency]];
   // Without a note the category is already the row's title.
   if (entry.note && entry.categoryId) parts.unshift(entry.categoryId.name);
   if (status === "active" && nextDate) parts.push(`next ${shortDay(nextDate)}`);
   if (entry.endDate) parts.push(`${status === "ended" ? "ended" : "until"} ${longDay(entry.endDate)}`);
-  if (missed > 0) parts.push(`resuming logs ${missed} missed`);
   // Wrap between the parts, not inside a date.
   return parts.map((part) => part.replaceAll(" ", "\u00a0")).join(" · ");
 }

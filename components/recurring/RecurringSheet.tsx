@@ -5,7 +5,7 @@ import BottomSheet from "@/components/BottomSheet";
 import { useCurrency } from "@/components/CurrencyProvider";
 import { AMOUNT_FIELD, DATE_FIELD, FIELD, FIELD_LABEL, FORM_ERROR, PRIMARY_BUTTON } from "@/components/fieldStyles";
 import { currencySymbol, formatAmount } from "@/lib/format";
-import { getDueDates, parseYmd, type RecurringFrequency } from "@/lib/recurring";
+import { dayBefore, getDueDates, parseYmd, type RecurringFrequency } from "@/lib/recurring";
 import { describeRepeat } from "@/lib/recurringOverview";
 import { todayInIndia } from "@/lib/today";
 import type { Category, RecurringEntry } from "@/lib/types";
@@ -54,13 +54,12 @@ function findProblem(form: Form): string {
 /** Dates before today that saving would log. None for an entry that's paused or already up to date. */
 function pastDates(form: Form, entry?: RecurringEntry): Date[] {
   if (!form.startDate || entry?.isActive === false) return [];
-  const yesterday = new Date(parseYmd(todayInIndia()).getTime() - 24 * 60 * 60 * 1000);
   return getDueDates(
     form.frequency,
     parseYmd(form.startDate),
     form.endDate ? parseYmd(form.endDate) : null,
     entry?.lastGeneratedDate ? new Date(entry.lastGeneratedDate) : null,
-    yesterday
+    dayBefore(todayInIndia())
   );
 }
 

@@ -8,6 +8,7 @@ export interface IRecurringExpense extends Document {
   frequency: "monthly" | "weekly" | "weekdays";
   startDate: Date;
   endDate: Date | null;
+  /** Dates up to and including this one are handled: logged, or skipped by a pause. */
   lastGeneratedDate: Date | null;
   isActive: boolean;
 }

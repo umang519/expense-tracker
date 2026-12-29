@@ -31,6 +31,11 @@ export function parseYmd(ymd: string): Date {
   return new Date(Date.UTC(y, m - 1, d));
 }
 
+/** UTC midnight of the calendar day before `ymd` (YYYY-MM-DD). */
+export function dayBefore(ymd: string): Date {
+  return addDays(parseYmd(ymd), -1);
+}
+
 // Every date in (lastGeneratedDate, min(endDate, today)] that the schedule
 // lands on, and never before startDate. lastGeneratedDate is the hard floor:
 // edits to a running template (amount, start date, …) apply going forward
