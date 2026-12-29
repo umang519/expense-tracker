@@ -38,3 +38,37 @@ jobs:
           MONGODB_URI: ${{ secrets.MONGODB_URI }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           NEXT_TELEMETRY_DISABLED: 1
+
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # Where mongodb-memory-server keeps the MongoDB program it downloads.
+      MONGOMS_DOWNLOAD_DIR: ${{ github.workspace }}/.mongodb-binaries
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Cache the in-memory MongoDB
+        uses: actions/cache@v4
+        with:
+          path: .mongodb-binaries
+          key: mongodb-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          restore-keys: mongodb-${{ runner.os }}-
+
+      - name: Install dependencies
+        run: npm install
+
+      # No secrets on purpose: the tests start their own in-memory MongoDB, so
+      # this job can never reach the real one. Starting it can be slow, hence
+      # the longer hook timeout.
+      - name: Unit and integration tests
+        run: npm test -- --hookTimeout=60000
