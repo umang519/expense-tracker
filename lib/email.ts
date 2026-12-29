@@ -1,4 +1,5 @@
 import nodemailer from "nodemailer";
+import { EMAIL_COLORS } from "@/lib/brand";
 
 function createTransport() {
   return nodemailer.createTransport({
@@ -51,14 +52,14 @@ export function accountDisabledEmail(reason: string): { html: string; text: stri
   const safeReason = escapeHtml(reason);
   const html = `
     <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:32px 24px">
-      <h2 style="margin:0 0 8px;font-size:20px;color:#111">Outlay</h2>
-      <p style="margin:0 0 16px;color:#555;font-size:15px">Your Outlay account has been disabled, and you have been signed out on all devices.</p>
-      <div style="background:#fef2f2;border-radius:12px;padding:16px;margin-bottom:16px">
-        <p style="margin:0 0 4px;color:#991b1b;font-size:13px;font-weight:600">Reason</p>
-        <p style="margin:0;color:#7f1d1d;font-size:14px;white-space:pre-wrap">${safeReason}</p>
+      <h2 style="margin:0 0 8px;font-size:20px;color:${EMAIL_COLORS.ink}">Outlay</h2>
+      <p style="margin:0 0 16px;color:${EMAIL_COLORS.ink};font-size:15px">Your Outlay account has been disabled, and you have been signed out on all devices.</p>
+      <div style="background:${EMAIL_COLORS.dangerSoft};border-radius:12px;padding:16px;margin-bottom:16px">
+        <p style="margin:0 0 4px;color:${EMAIL_COLORS.danger};font-size:13px;font-weight:600">Reason</p>
+        <p style="margin:0;color:${EMAIL_COLORS.danger};font-size:14px;white-space:pre-wrap">${safeReason}</p>
       </div>
-      <p style="margin:0 0 8px;color:#555;font-size:14px">Your data has not been deleted.</p>
-      <p style="margin:0;color:#888;font-size:13px">If you think this is a mistake, reply to this email.</p>
+      <p style="margin:0 0 8px;color:${EMAIL_COLORS.ink};font-size:14px">Your data has not been deleted.</p>
+      <p style="margin:0;color:${EMAIL_COLORS.muted};font-size:13px">If you think this is a mistake, reply to this email.</p>
     </div>
   `;
   const text = `Outlay\n\nYour Outlay account has been disabled, and you have been signed out on all devices.\n\nReason: ${reason}\n\nYour data has not been deleted.\n\nIf you think this is a mistake, reply to this email.`;
@@ -68,13 +69,13 @@ export function accountDisabledEmail(reason: string): { html: string; text: stri
 export function otpEmail(otp: string, purpose: string): { html: string; text: string } {
   const html = `
     <div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:32px 24px">
-      <h2 style="margin:0 0 8px;font-size:20px;color:#111">Outlay</h2>
-      <p style="margin:0 0 24px;color:#555;font-size:15px">${purpose}</p>
-      <div style="background:#f5f3ff;border-radius:12px;padding:24px;text-align:center;margin-bottom:24px">
-        <span style="font-size:36px;font-weight:700;letter-spacing:10px;color:#7c3aed">${otp}</span>
+      <h2 style="margin:0 0 8px;font-size:20px;color:${EMAIL_COLORS.ink}">Outlay</h2>
+      <p style="margin:0 0 24px;color:${EMAIL_COLORS.ink};font-size:15px">${purpose}</p>
+      <div style="background:${EMAIL_COLORS.accentSoft};border-radius:12px;padding:24px;text-align:center;margin-bottom:24px">
+        <span style="font-size:36px;font-weight:700;letter-spacing:10px;color:${EMAIL_COLORS.accent}">${otp}</span>
       </div>
-      <p style="margin:0 0 8px;color:#888;font-size:13px">This code expires in 15 minutes.</p>
-      <p style="margin:0;color:#888;font-size:13px">If you did not request this, you can safely ignore this email. No action is needed.</p>
+      <p style="margin:0 0 8px;color:${EMAIL_COLORS.muted};font-size:13px">This code expires in 15 minutes.</p>
+      <p style="margin:0;color:${EMAIL_COLORS.muted};font-size:13px">If you did not request this, you can safely ignore this email. No action is needed.</p>
     </div>
   `;
   const text = `Outlay\n\n${purpose}\n\nYour verification code: ${otp}\n\nThis code expires in 15 minutes.\n\nIf you did not request this, ignore this email.`;
