@@ -2,11 +2,13 @@ import Link from "next/link";
 import MonthCurve from "@/components/month/MonthCurve";
 import { formatAmount } from "@/lib/format";
 import { describePace } from "@/lib/monthPace";
+import type { InstallPlatform } from "@/lib/installPlatform";
+import InstallButton from "./InstallButton";
 import { samplePace } from "./sampleMonth";
 
 const CURRENCY = "INR";
 
-export default function LandingHero() {
+export default function LandingHero({ installPlatform }: { installPlatform: InstallPlatform }) {
   const total = formatAmount(samplePace.total, CURRENCY);
   const sentence = describePace(samplePace, CURRENCY);
 
@@ -34,6 +36,7 @@ export default function LandingHero() {
             >
               Create a free account
             </Link>
+            <InstallButton platform={installPlatform} />
           </div>
 
           <figure className="mt-10 lg:mt-0">
