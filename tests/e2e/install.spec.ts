@@ -41,6 +41,24 @@ test.describe("iPhone", () => {
   });
 });
 
+test.describe("iPad", () => {
+  // What Safari on an iPad sends: a Mac's user agent. Its touch screen is the only difference.
+  test.use({
+    userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Safari/605.1.15",
+    viewport: { width: 834, height: 1194 },
+  });
+  for (const [device, touchPoints] of [["iPad", 5], ["Mac", 0]] as const) {
+    test(device === "iPad" ? "shows the iPad steps" : "a Mac with the same user agent gets no button", async ({ page }) => {
+      await page.addInitScript((n) => Object.defineProperty(navigator, "maxTouchPoints", { get: () => n }), touchPoints);
+      await page.goto("/");
+      await page.waitForLoadState("networkidle");
+      if (device === "Mac") return expect(installButton(page)).toBeHidden();
+      await installButton(page).click();
+      await expect(page.getByRole("dialog", { name: "Install Outlay" })).toContainText("Tap Share at the top right");
+    });
+  }
+});
+
 test.describe("computer", () => {
   test.use({ userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36" });
   test("shows the button only once the browser offers to install", async ({ page }) => {
