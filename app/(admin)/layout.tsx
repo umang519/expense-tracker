@@ -1,13 +1,10 @@
 import Image from "next/image";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { IBM_Plex_Sans } from "next/font/google";
+import { plexVariables } from "@/app/fonts/ibmPlexSans";
 import { verifyJWT } from "@/lib/auth";
 import AdminSignOutButton from "@/components/admin/AdminSignOutButton";
 import { AdminBottomNav, AdminSidebarNav } from "@/components/admin/AdminNav";
-
-// Loaded here, not in the root layout, so regular users never download it.
-const adminFont = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600"], display: "swap" });
 
 // Admin area is a separate experience from the expense app: no expense bottom
 // nav, no add-expense button, no recurring/offline background work. proxy.ts
@@ -21,7 +18,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!payload || payload.role !== "admin") redirect("/dashboard");
 
   return (
-    <div className={`${adminFont.className} admin-shell min-h-screen bg-adm-canvas text-adm-ink`}>
+    <div className={`${plexVariables} font-admin admin-shell min-h-screen bg-adm-canvas text-adm-ink`}>
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-adm-line bg-adm-canvas px-3 py-5 lg:flex">
         <Wordmark />
         <div className="mt-8">

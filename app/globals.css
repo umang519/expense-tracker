@@ -103,7 +103,10 @@
 }
 
 @theme inline {
-  --font-app: var(--font-manrope), system-ui, sans-serif;
+  /* The -ext files hold rarer characters, ₹ among them. They come first because
+     the main ones end in a system fallback, which would claim those characters. */
+  --font-app: var(--font-manrope-ext), var(--font-manrope), system-ui, sans-serif;
+  --font-admin: var(--font-plex-ext), var(--font-plex), system-ui, sans-serif;
   --color-app-canvas: var(--app-canvas);
   --color-app-surface: var(--app-surface);
   --color-app-field: var(--app-field);
