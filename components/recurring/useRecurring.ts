@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { announceLogged } from "@/components/RecurringLoggedBanner";
 import { loadJson, sendJson } from "@/lib/api-request";
 import type { RecurringFrequency } from "@/lib/recurring";
 import type { RecurringEntry } from "@/lib/types";
@@ -51,11 +52,19 @@ export function useSaveRecurring(entry: RecurringEntry | undefined, onSaved: () 
 }
 
 export function useSetRecurringActive() {
+  const qc = useQueryClient();
   const refresh = useRefresh();
   return useMutation({
     mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
-      sendJson("PATCH", `/api/recurring/${id}`, { isActive }),
-    onSuccess: allowLoggingAgain,
+      sendJson<{ generated: number }>("PATCH", `/api/recurring/${id}`, { isActive }),
+    onSuccess: ({ generated }) => {
+      allowLoggingAgain();
+      // Pausing first logs anything that was already due.
+      if (generated === 0) return;
+      announceLogged(generated);
+      qc.invalidateQueries({ queryKey: ["expenses"] });
+      qc.invalidateQueries({ queryKey: ["summary"] });
+    },
     onSettled: refresh,
   });
 }
