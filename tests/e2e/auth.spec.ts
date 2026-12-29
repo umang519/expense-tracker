@@ -51,6 +51,19 @@ test("a failed sign-in says why and can be tried again", async ({ page }) => {
   await page.waitForURL("**/dashboard");
 });
 
+test("signing in before verifying the email opens the code screen", async ({ page }) => {
+  await page.route("**/api/auth/login", (route) =>
+    route.fulfill({ status: 403, json: { error: "Verify your email to sign in.", code: "EMAIL_NOT_VERIFIED" } })
+  );
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("asha+test@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("long-enough");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.waitForURL("**/verify-email?*");
+  await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
+  await expect(page.getByText("asha+test@example.com")).toBeVisible();
+});
+
 test("reset a forgotten password", async ({ page }) => {
   await page.route("**/api/auth/forgot-password", (route) => route.fulfill({ json: { ok: true } }));
   await page.route("**/api/auth/reset-password", (route) => route.fulfill({ json: { ok: true } }));

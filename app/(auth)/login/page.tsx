@@ -7,7 +7,8 @@ import AuthScreen, { AuthLink } from "@/components/auth/AuthScreen";
 import { useSubmit } from "@/components/auth/useSubmit";
 import { FIELD, FIELD_LABEL, FORM_ERROR, PRIMARY_BUTTON } from "@/components/fieldStyles";
 import PasswordInput from "@/components/PasswordInput";
-import { sendJson } from "@/lib/api-request";
+import { EMAIL_NOT_VERIFIED_CODE } from "@/lib/accountStatus";
+import { RequestError, sendJson } from "@/lib/api-request";
 import { clearCachedUserData } from "@/lib/clientSession";
 
 export default function LoginPage() {
@@ -18,7 +19,14 @@ export default function LoginPage() {
   const { pending, error, run } = useSubmit();
 
   async function signIn() {
-    await sendJson("POST", "/api/auth/login", { email: email.trim(), password, rememberMe });
+    const address = email.trim();
+    try {
+      await sendJson("POST", "/api/auth/login", { email: address, password, rememberMe });
+    } catch (err) {
+      if (!(err instanceof RequestError) || err.code !== EMAIL_NOT_VERIFIED_CODE) throw err;
+      router.push(`/verify-email?email=${encodeURIComponent(address)}`);
+      return;
+    }
     // A previous user's session may have just expired (no explicit sign-out),
     // leaving their pages/API responses in the service worker cache.
     await clearCachedUserData();

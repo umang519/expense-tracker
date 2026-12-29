@@ -25,16 +25,17 @@ export function isVerifyOtpOnCooldown(verifyOtpExpiresAt: Date | undefined): boo
 }
 
 /**
- * Stores a fresh hashed verification code on the user and emails it.
- * Throws if sending fails (the stored code is then simply never used).
+ * Emails a fresh verification code and stores its hash on the user.
+ * Throws if sending fails. Nothing is stored then, so the cooldown doesn't
+ * block another try and any earlier code still works.
  */
 export async function issueVerificationCode(userId: Types.ObjectId, email: string, purpose: string): Promise<void> {
   await connectDB();
   const otp = generateOtp();
+  const { html, text } = otpEmail(otp, purpose);
+  await sendEmail({ to: email, subject: "New verification code — Outlay", html, text });
   await User.findByIdAndUpdate(userId, {
     verifyOtp: hashOtp(otp),
     verifyOtpExpiresAt: new Date(Date.now() + VERIFY_OTP_TTL_MS),
   });
-  const { html, text } = otpEmail(otp, purpose);
-  await sendEmail({ to: email, subject: "New verification code — Outlay", html, text });
 }

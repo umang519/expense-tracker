@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import * as Sentry from "@sentry/nextjs";
 import { connectDB } from "@/lib/db";
 import {
   verifyPassword,
@@ -13,9 +14,29 @@ import {
 import { LoginSchema } from "@/lib/validation";
 import { checkRateLimit, getClientIp } from "@/lib/rateLimit";
 import { recordLogin, resolveRole } from "@/lib/adminAccess";
-import { ACCOUNT_DISABLED_MESSAGE } from "@/lib/accountStatus";
-import User from "@/models/User";
+import { ACCOUNT_DISABLED_MESSAGE, EMAIL_NOT_VERIFIED_CODE } from "@/lib/accountStatus";
+import { issueVerificationCode, isVerifyOtpOnCooldown } from "@/lib/verificationCode";
+import User, { type IUser } from "@/models/User";
 import RefreshToken from "@/models/RefreshToken";
+
+/** Refuses the sign-in, first emailing a code unless one was sent in the last minute. */
+async function refuseUnverified(user: IUser): Promise<NextResponse> {
+  if (!isVerifyOtpOnCooldown(user.verifyOtpExpiresAt)) {
+    try {
+      await issueVerificationCode(user._id, user.email, "Enter this code to verify your email and sign in to Outlay.");
+    } catch (err) {
+      Sentry.captureException(err, { tags: { area: "auth", action: "login_verification_email" } });
+      return NextResponse.json(
+        { error: "Your email isn't verified yet, and we couldn't send you a code. Please try again." },
+        { status: 502 }
+      );
+    }
+  }
+  return NextResponse.json(
+    { error: "Verify your email to sign in. We've sent you a code.", code: EMAIL_NOT_VERIFIED_CODE },
+    { status: 403 }
+  );
+}
 
 export async function POST(req: NextRequest) {
   const allowed = await checkRateLimit("login", getClientIp(req), 10, 15 * 60);
@@ -63,6 +84,10 @@ export async function POST(req: NextRequest) {
       { status: 403 }
     );
   }
+
+  // Also after the password check, so only the account's owner learns this or
+  // can trigger an email.
+  if (!user.isEmailVerified) return refuseUnverified(user);
 
   const role = await resolveRole(user);
   await recordLogin(user._id);

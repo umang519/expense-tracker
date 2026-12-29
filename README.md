@@ -18,7 +18,7 @@ Live on **Vercel** + **MongoDB Atlas**. Installable as a **PWA** with offline su
 - **Search, filter & CSV export** — filter by category/date/amount/note, export full history or a monthly statement.
 - **Daily reminders** — opt-in push notification nudging you to log today's spending. No engagement-bait.
 - **Offline-first PWA** — install to your home screen, view recent data offline, and queue expenses entered offline for sync when you're back online.
-- **Account security** — email verification, OTP-based password reset, and an email-change flow, with emails sent over SMTP. Changing or resetting your password signs out your other devices.
+- **Account security** — email verification, OTP-based password reset, and an email-change flow, with emails sent over SMTP. You can only sign in once your email is verified. Changing or resetting your password signs out your other devices.
 
 ## 🔒 Multi-user by design
 

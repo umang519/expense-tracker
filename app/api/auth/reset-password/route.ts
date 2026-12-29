@@ -65,7 +65,9 @@ export async function POST(req: NextRequest) {
 
   await User.findByIdAndUpdate(user._id, {
     passwordHash,
-    $unset: { resetOtp: 1, resetOtpExpiresAt: 1 },
+    // The code went to this address, so entering it proves the address too.
+    isEmailVerified: true,
+    $unset: { resetOtp: 1, resetOtpExpiresAt: 1, verifyOtp: 1, verifyOtpExpiresAt: 1 },
   });
 
   // A reset usually means the account may be compromised (or the password was
