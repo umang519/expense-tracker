@@ -50,6 +50,8 @@ export function clearQueue() {
 
 // POSTs every queued expense; successful ones are dequeued, failures (still
 // offline, server error) stay queued. Returns how many were synced.
+// An expense can be sent twice: the page may close before the reply arrives, or
+// two tabs may sync at once. The server recognises the repeat by its clientId.
 export async function flushQueue(): Promise<number> {
   let synced = 0;
   for (const item of getQueue()) {
@@ -58,6 +60,7 @@ export async function flushQueue(): Promise<number> {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          clientId: item.id,
           date: item.date,
           categoryId: item.categoryId,
           amount: item.amount,

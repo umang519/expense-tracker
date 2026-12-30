@@ -69,7 +69,8 @@ Expenses are the single source of truth.
   converting at today's rate would make past months' totals drift as rates change (summaries are
   aggregated live from stored numbers, so historical accuracy would break — see rule 5 below).
 - **Category** (per user): `userId`, `name`, `color`, `sortOrder`, `isArchived`. Seed 4 defaults on signup: Food, Travel, Investments, Extras.
-- **Expense** (one doc per expense, NOT per day): `userId`, `date`, `categoryId`, `amount` (>0), `note?`. Index `{ userId: 1, date: -1 }`.
+- **Expense** (one doc per expense, NOT per day): `userId`, `date`, `categoryId`, `amount` (>0), `note?`. Index `{ userId: 1, date: -1 }`. `clientId?` is set on expenses
+  added offline (unique per user), so sending one again after a lost reply can't save it twice.
 - **Transaction** (major one-offs): `userId`, `date`, `amount`, `type: "Dr" | "Cr"`, `description`.
 - **AdminAuditLog**: append-only record of admin/system actions on accounts (never edited or
   deleted by the app). Action list in `lib/adminAuditActions.ts`.

@@ -75,7 +75,7 @@ export type CategoryUpdateInput = z.infer<typeof CategoryUpdateSchema>;
 
 // ── Expenses ──────────────────────────────────────────────────────────────────
 
-export const ExpenseCreateSchema = z.object({
+const ExpenseFieldsSchema = z.object({
   date: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD"),
@@ -84,7 +84,12 @@ export const ExpenseCreateSchema = z.object({
   note: z.string().trim().max(200).optional(),
 });
 
-export const ExpenseUpdateSchema = ExpenseCreateSchema.partial();
+export const ExpenseCreateSchema = ExpenseFieldsSchema.extend({
+  /** Sent for expenses added offline, which may arrive more than once. */
+  clientId: z.string().min(1).max(100).optional(),
+});
+
+export const ExpenseUpdateSchema = ExpenseFieldsSchema.partial();
 
 export type ExpenseCreateInput = z.infer<typeof ExpenseCreateSchema>;
 export type ExpenseUpdateInput = z.infer<typeof ExpenseUpdateSchema>;
