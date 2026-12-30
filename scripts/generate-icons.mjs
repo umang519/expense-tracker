@@ -1,9 +1,10 @@
-// Draws the app icon and writes every size to /public.
+// Draws the app icon and the iPhone launch screens, and writes every size to /public.
 // Run with: node scripts/generate-icons.mjs
-import { writeFile } from "fs/promises";
+import { mkdir, writeFile } from "fs/promises";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import sharp from "sharp";
+import { LAUNCH_SCREENS } from "../lib/launchScreens.ts";
 
 const publicDir = join(dirname(fileURLToPath(import.meta.url)), "..", "public");
 
@@ -41,6 +42,17 @@ const fullBleed = svg(`${background(0)}\n  ${colourMark}`);
 // and cropped close because it is shown very small.
 const outline = svg(mark(OUTLINE, OUTLINE), "76 76 360 360");
 
+/** The mark in the middle of an otherwise plain screen, like the one Android builds. */
+function launchScreen({ pixelWidth, pixelHeight }) {
+  const markSize = pixelWidth * 0.42;
+  const x = (pixelWidth - markSize) / 2;
+  const y = (pixelHeight - markSize) / 2;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${pixelWidth}" height="${pixelHeight}">
+  <rect width="100%" height="100%" fill="${BACKGROUND}"/>
+  <svg x="${x}" y="${y}" width="${markSize}" height="${markSize}" viewBox="0 0 ${SIZE} ${SIZE}">${colourMark}</svg>
+</svg>`;
+}
+
 const pngs = [
   { file: "icon-192.png", size: 192, source: rounded },
   { file: "icon-512.png", size: 512, source: rounded },
@@ -58,4 +70,8 @@ await Promise.all(
     sharp(Buffer.from(source)).resize(size, size).png().toFile(join(publicDir, file)),
   ),
 );
-console.log(`Wrote icon.svg and ${pngs.length} PNGs`);
+await mkdir(join(publicDir, "launch"), { recursive: true });
+await Promise.all(
+  LAUNCH_SCREENS.map((screen) => sharp(Buffer.from(launchScreen(screen))).png({ palette: true }).toFile(join(publicDir, screen.url))),
+);
+console.log(`Wrote icon.svg, ${pngs.length} PNGs and ${LAUNCH_SCREENS.length} launch screens`);
