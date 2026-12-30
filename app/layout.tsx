@@ -3,11 +3,14 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { BRAND_COLOR } from "@/lib/brand";
 import { LAUNCH_SCREENS } from "@/lib/launchScreens";
+import { SITE_URL } from "@/lib/siteLinks";
 import { NO_FLASH_THEME_SCRIPT } from "@/lib/theme";
 import NotificationFallbackTrigger from "@/components/NotificationFallbackTrigger";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  // Link previews need a full address for their picture (opengraph-image.png).
+  metadataBase: new URL(SITE_URL),
   title: "Outlay — Track expenses in seconds",
   description: "A free, open-source expense tracker. Fast mobile entry, budgets, reports, and offline support.",
   manifest: "/manifest.webmanifest",
@@ -33,7 +36,7 @@ export const metadata: Metadata = {
     type: "website",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Outlay — Track expenses in seconds",
     description: "A free, open-source expense tracker. Fast mobile entry, budgets, reports, and offline support.",
   },
