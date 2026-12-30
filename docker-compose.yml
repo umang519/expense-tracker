@@ -1,0 +1,38 @@
+# Local development database only. Production uses MongoDB Atlas.
+# Start with `npm run db:start`; data survives restarts in the named volume.
+name: outlay
+
+services:
+  mongo:
+    image: mongo:7
+    # A single-node replica set, because the app uses transactions
+    # (lib/services/deleteAccount.ts) and standalone MongoDB rejects them.
+    # The port is the same inside and outside the container because drivers
+    # reconnect to the address the replica set advertises.
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all", "--port", "27018"]
+    restart: unless-stopped
+    ports:
+      # No password is set, so only this machine may connect.
+      - "127.0.0.1:27018:27018"
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      # Also creates the replica set on first start; healthy once it is writable.
+      test:
+        - CMD
+        - mongosh
+        - --port
+        - "27018"
+        - --quiet
+        - --eval
+        - |
+          try { rs.status() } catch (e) {
+            rs.initiate({ _id: "rs0", members: [{ _id: 0, host: "127.0.0.1:27018" }] })
+          }
+          if (!db.hello().isWritablePrimary) quit(1)
+      interval: 3s
+      timeout: 10s
+      retries: 20
+
+volumes:
+  mongo-data:
