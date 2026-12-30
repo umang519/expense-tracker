@@ -28,6 +28,7 @@ export default async function RootPage() {
   }
 
   // Known on the server, so the button is there from the start and nothing jumps.
+  // Only iPads look like Macs here; InstallButton spots them in the browser.
   const installPlatform = detectInstallPlatform((await headers()).get("user-agent") ?? "");
 
   return (

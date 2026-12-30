@@ -1,14 +1,19 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import BottomSheet from "@/components/BottomSheet";
-import type { InstallPlatform } from "@/lib/installPlatform";
+import { detectInstallPlatform, type InstallPlatform } from "@/lib/installPlatform";
 import { useInstallPrompt } from "./useInstallPrompt";
 
 const STEPS = {
-  ios: [
+  iphone: [
     "Open this page in Safari.",
     "Tap Share. On newer iPhones it's inside the ••• menu.",
+    "Choose Add to Home Screen, then Add.",
+  ],
+  ipad: [
+    "Open this page in Safari.",
+    "Tap Share at the top right.",
     "Choose Add to Home Screen, then Add.",
   ],
   android: [
@@ -18,11 +23,16 @@ const STEPS = {
   ],
 };
 
+const never = () => () => {};
+const detectInBrowser = () => detectInstallPlatform(navigator.userAgent, navigator.maxTouchPoints);
+
 /**
  * Installs Outlay from the browser, or shows how where the browser won't let a
  * page do it. Hidden inside the installed app, and on computers that can't install.
+ * `serverPlatform` is the server's guess, which only the browser can correct for iPads.
  */
-export default function InstallButton({ platform }: { platform: InstallPlatform }) {
+export default function InstallButton({ serverPlatform }: { serverPlatform: InstallPlatform }) {
+  const platform = useSyncExternalStore(never, detectInBrowser, () => serverPlatform);
   const { state, install } = useInstallPrompt();
   const [showSteps, setShowSteps] = useState(false);
   const close = useCallback(() => setShowSteps(false), []);

@@ -36,7 +36,7 @@ export default function LandingHero({ installPlatform }: { installPlatform: Inst
             >
               Create a free account
             </Link>
-            <InstallButton platform={installPlatform} />
+            <InstallButton serverPlatform={installPlatform} />
           </div>
 
           <figure className="mt-10 lg:mt-0">
