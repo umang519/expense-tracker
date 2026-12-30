@@ -9,6 +9,13 @@ import Expense from "@/models/Expense";
 import Category from "@/models/Category";
 import { Types } from "mongoose";
 
+const DUPLICATE_KEY = 11000;
+
+/** The expense this user already saved under `clientId`, if any. */
+function findSaved(userId: string, clientId: string) {
+  return Expense.findOne({ userId, clientId }).populate("categoryId", "name color");
+}
+
 export async function GET(req: NextRequest) {
   const auth = await getActiveUserFromRequest(req);
   if (!auth) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -42,13 +49,20 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { date, categoryId, amount, note } = parsed.data;
+  const { date, categoryId, amount, note, clientId } = parsed.data;
 
   if (!Types.ObjectId.isValid(categoryId)) {
     return NextResponse.json({ error: "Invalid category" }, { status: 400 });
   }
 
   await connectDB();
+
+  // Before the category check: a repeat must succeed even if the category was
+  // archived since, or it would stay queued on the device forever.
+  if (clientId) {
+    const saved = await findSaved(auth.userId, clientId);
+    if (saved) return NextResponse.json({ expense: saved });
+  }
 
   // Verify the category belongs to this user
   const category = await Category.findOne({
@@ -61,13 +75,23 @@ export async function POST(req: NextRequest) {
   }
 
   const [y, m, d] = date.split("-").map(Number);
-  const expense = await Expense.create({
-    userId: auth.userId,
-    date: new Date(Date.UTC(y, m - 1, d)),
-    categoryId,
-    amount,
-    note,
-  });
+  let expense;
+  try {
+    expense = await Expense.create({
+      userId: auth.userId,
+      date: new Date(Date.UTC(y, m - 1, d)),
+      categoryId,
+      amount,
+      note,
+      clientId,
+    });
+  } catch (err) {
+    // The same expense, sent at the same moment, got in first.
+    const saved =
+      clientId && (err as { code?: number }).code === DUPLICATE_KEY && (await findSaved(auth.userId, clientId));
+    if (!saved) throw err;
+    return NextResponse.json({ expense: saved });
+  }
 
   const populated = await expense.populate("categoryId", "name color");
   revalidateSummaryCache(auth.userId);

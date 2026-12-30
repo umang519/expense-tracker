@@ -52,6 +52,28 @@ test("a second expense in the same category is saved while offline, and synced l
   await expect.poll(() => travelAmounts(page)).toEqual([25, 40]);
 });
 
+test("an offline expense whose reply gets lost is still saved only once", async ({ page, context }) => {
+  await startSecondExpense(page);
+  await context.setOffline(true);
+  await save(page);
+  await sheetClosed(page);
+
+  // The server saves it, but the phone never hears back, as when the app is closed mid-sync.
+  let lostReplies = 0;
+  await page.route("**/api/expenses", async (route) => {
+    await route.fetch();
+    await route.abort();
+    lostReplies++;
+  });
+  await context.setOffline(false);
+  await expect.poll(() => lostReplies).toBeGreaterThan(0);
+  await page.unroute("**/api/expenses");
+
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("et:pendingExpenses"))).toBe("[]");
+  expect(await travelAmounts(page)).toEqual([25, 40]);
+});
+
 test("going offline while being asked about merging still lets the expense be saved", async ({ page, context }) => {
   await startSecondExpense(page);
   await save(page);
