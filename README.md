@@ -63,40 +63,13 @@ cd expense-tracker
 npm install
 ```
 
-Create a `.env.local` in the project root:
+Create your `.env` from the template, then fill in the values (each one is explained in [`.env.example`](./.env.example)):
 
 ```bash
-# Local Docker database. Never put the production connection string here.
-MONGODB_URI=mongodb://127.0.0.1:27018/expense_tracker_dev?replicaSet=rs0
-JWT_SECRET=             # long random string
-
-# Email (OTP verification, password reset, email change) — any SMTP provider
-SMTP_HOST=
-SMTP_PORT=587           # STARTTLS
-SMTP_USERNAME=          # also used as the "From" address
-SMTP_PASSWORD=
-
-CLOUDINARY_CLOUD_NAME=  # for profile picture uploads
-CLOUDINARY_API_KEY=
-CLOUDINARY_API_SECRET=
-
-# Daily reminder push notifications (optional)
-VAPID_PUBLIC_KEY=       # generate with: npx web-push generate-vapid-keys
-VAPID_PRIVATE_KEY=
-VAPID_EMAIL=            # contact address for the push service
-CRON_SECRET=            # REQUIRED in production: bearer token Vercel Cron sends to /api/push/send and
-                        # /api/cron/cleanup-unverified. If unset, both endpoints reject every call (fail closed).
-
-# Error monitoring (optional — SDK no-ops when unset)
-SENTRY_DSN=
-NEXT_PUBLIC_SENTRY_DSN=
-
-# Play Store app only: signing certificate fingerprint(s), comma-separated (see android/README.md)
-ANDROID_CERT_SHA256=
-
-ADMIN_EMAILS=           # optional, comma-separated — self-promotes matching accounts to
-                         # role: "admin" on next login/verify/refresh, unlocking /admin
+cp .env.example .env
 ```
+
+`.env` holds your real secrets and is never committed.
 
 Then start the local database and the dev server:
 

@@ -13,7 +13,7 @@ one-off transactions, and views monthly/yearly summaries. Currency defaults to I
 - **Next.js 16 (App Router) + React 19 + TypeScript** — UI and backend in one app.
 - **Backend = Next.js Route Handlers** (`app/api/**/route.ts`), running on Node.js. Do NOT add a separate Express server.
 - **MongoDB + Mongoose** for persistence. Production is Atlas (URI set only in Vercel); local dev is the
-  Docker replica set in `docker-compose.yml`. Never point `.env.local` at production.
+  Docker replica set in `docker-compose.yml`. Never point `.env` at production.
 - **Auth:** email + password. bcrypt for hashing. Two cookies: a short-lived (1-day) access JWT
   (httpOnly) plus an optional 30-day "remember me" refresh token (httpOnly, opaque, hashed in the
   `RefreshToken` collection — see ROADMAP.md Phase 21). `proxy.ts` silently exchanges an expired
@@ -119,7 +119,10 @@ Expenses are the single source of truth.
 Auth → Categories (+ seed) → Expenses CRUD + fast add UI → Dashboard/monthly view →
 Reports/aggregation → Major transactions → polish/PWA → deploy. See ROADMAP.md for detail.
 
-## Env vars (`.env.local`, never commit)
+## Env vars (`.env`, never commit)
+
+Real values go in `.env`. `.env.example` is the committed template: add new variables there too, without
+values. Don't create `.env.local`; Next.js would let it override `.env`.
 
 ```
 MONGODB_URI=             # local: mongodb://127.0.0.1:27018/expense_tracker_dev?replicaSet=rs0
@@ -132,4 +135,4 @@ SENTRY_DSN=              # error monitoring (server/edge) — unset locally is f
 NEXT_PUBLIC_SENTRY_DSN=  # error monitoring (client)
 ANDROID_CERT_SHA256=     # Play Store app's signing fingerprint(s), comma-separated (android/README.md)
 ```
-README.md has the full annotated list.
+`.env.example` has the full annotated list.
