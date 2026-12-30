@@ -3,6 +3,7 @@ import path from "path";
 import { describe, expect, it } from "vitest";
 import { ANDROID_PACKAGE, buildAssetLinks, parseCertFingerprints } from "./androidApp";
 import { BRAND_COLOR } from "./brand";
+import { SITE_URL } from "./siteLinks";
 
 const A = Array(32).fill("AB").join(":");
 const B = Array(32).fill("01").join(":");
@@ -47,4 +48,5 @@ it("the Android build uses the same package name and colour as the site", () => 
 it("the Android app opens the permanent web address", () => {
   const settings = JSON.parse(readFileSync(path.resolve(import.meta.dirname, "../android/twa-manifest.json"), "utf8"));
   expect(settings.host).toBe("useoutlay.vercel.app");
+  expect(SITE_URL).toBe(`https://${settings.host}`);
 });
