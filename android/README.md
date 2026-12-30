@@ -29,8 +29,9 @@ The first build downloads Gradle and takes several minutes.
 ## First release
 
 ### 1. Web address
-1. In Vercel, open the project's **Settings → Domains** and add the new name, for example `outlay-expenses.vercel.app`.
-2. Put it in `host` in `twa-manifest.json`. Do this before the first release: changing it later signs everyone out.
+Done: the app opens `useoutlay.vercel.app`, added in Vercel under **Settings → Domains** and set as `host` in `twa-manifest.json`.
+
+Keep this address: changing it after the first release signs everyone out.
 
 ### 2. Upload key
 Run this in the `android` folder and choose a strong password:

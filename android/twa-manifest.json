@@ -1,6 +1,6 @@
 {
   "packageId": "io.github.umang519.outlay",
-  "host": "expense-tracker-one-red-30.vercel.app",
+  "host": "useoutlay.vercel.app",
   "name": "Outlay",
   "launcherName": "Outlay",
   "startUrl": "/",
