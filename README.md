@@ -52,7 +52,7 @@ Summaries (totals, %, averages) are **never stored** — they're computed via Mo
 ### Prerequisites
 
 - Node.js 22+
-- A [MongoDB Atlas](https://www.mongodb.com/atlas) cluster (free tier is fine)
+- [Docker](https://www.docker.com/products/docker-desktop/) — runs the local MongoDB. Production uses a separate [MongoDB Atlas](https://www.mongodb.com/atlas) cluster.
 - SMTP credentials from any email provider (for email verification / password reset)
 
 ### Setup
@@ -66,7 +66,8 @@ npm install
 Create a `.env.local` in the project root:
 
 ```bash
-MONGODB_URI=            # MongoDB Atlas connection string
+# Local Docker database. Never put the production connection string here.
+MONGODB_URI=mongodb://127.0.0.1:27018/expense_tracker_dev?replicaSet=rs0
 JWT_SECRET=             # long random string
 
 # Email (OTP verification, password reset, email change) — any SMTP provider
@@ -97,9 +98,10 @@ ADMIN_EMAILS=           # optional, comma-separated — self-promotes matching a
                          # role: "admin" on next login/verify/refresh, unlocking /admin
 ```
 
-Then run the dev server:
+Then start the local database and the dev server:
 
 ```bash
+npm run db:start  # local MongoDB in Docker (port 27018)
 npm run dev
 ```
 
@@ -108,6 +110,7 @@ Open [http://localhost:3005](http://localhost:3005) — sign up, and you're in.
 ### Other commands
 
 ```bash
+npm run db:stop   # stop the local database (data is kept)
 npm run build     # production build
 npm run start     # run the production build
 npm run lint      # eslint

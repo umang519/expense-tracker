@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev -p 3005",
+    "db:start": "docker compose up -d --wait",
+    "db:stop": "docker compose stop",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",

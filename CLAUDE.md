@@ -12,7 +12,8 @@ one-off transactions, and views monthly/yearly summaries. Currency defaults to I
 
 - **Next.js 16 (App Router) + React 19 + TypeScript** — UI and backend in one app.
 - **Backend = Next.js Route Handlers** (`app/api/**/route.ts`), running on Node.js. Do NOT add a separate Express server.
-- **MongoDB Atlas + Mongoose** for persistence.
+- **MongoDB + Mongoose** for persistence. Production is Atlas (URI set only in Vercel); local dev is the
+  Docker replica set in `docker-compose.yml`. Never point `.env.local` at production.
 - **Auth:** email + password. bcrypt for hashing. Two cookies: a short-lived (1-day) access JWT
   (httpOnly) plus an optional 30-day "remember me" refresh token (httpOnly, opaque, hashed in the
   `RefreshToken` collection — see ROADMAP.md Phase 21). `proxy.ts` silently exchanges an expired
@@ -28,6 +29,7 @@ one-off transactions, and views monthly/yearly summaries. Currency defaults to I
 ## Commands
 
 ```bash
+npm run db:start # local MongoDB in Docker (port 27018) — start before dev; db:stop keeps the data
 npm run dev      # local dev (port 3005)
 npm run test     # Vitest unit + integration (tests/integration/ — real route handlers, in-memory Mongo)
 npm run build    # production build
@@ -116,7 +118,7 @@ Reports/aggregation → Major transactions → polish/PWA → deploy. See ROADMA
 ## Env vars (`.env.local`, never commit)
 
 ```
-MONGODB_URI=
+MONGODB_URI=             # local: mongodb://127.0.0.1:27018/expense_tracker_dev?replicaSet=rs0
 JWT_SECRET=
 SMTP_HOST= SMTP_PORT= SMTP_USERNAME= SMTP_PASSWORD=   # lib/email.ts (nodemailer, not Resend)
 CLOUDINARY_CLOUD_NAME= CLOUDINARY_API_KEY= CLOUDINARY_API_SECRET=   # avatars
