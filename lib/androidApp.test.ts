@@ -42,3 +42,9 @@ it("the Android build uses the same package name and colour as the site", () => 
   expect(settings.themeColor).toBe(BRAND_COLOR);
   expect(settings.backgroundColor).toBe(BRAND_COLOR);
 });
+
+// Sign-ins belong to one address, so changing it after release signs every app user out.
+it("the Android app opens the permanent web address", () => {
+  const settings = JSON.parse(readFileSync(path.resolve(import.meta.dirname, "../android/twa-manifest.json"), "utf8"));
+  expect(settings.host).toBe("useoutlay.vercel.app");
+});

@@ -546,7 +546,8 @@ Publishing was put on hold on 28 December 2026; the build is ready for when it r
 - [x] Android build (`android/`), store listing text and pictures (`android/store/`)
 - [x] Site ownership file (`/.well-known/assetlinks.json`, from `ANDROID_CERT_SHA256`)
 - [x] Public account deletion page (`/delete-account`, required by Google Play); Privacy page corrected
-- [ ] Final web address, upload key, Play Console account
+- [x] Final web address: `useoutlay.vercel.app`
+- [ ] Upload key, Play Console account
 - [ ] Closed test, then production
 
 ---
