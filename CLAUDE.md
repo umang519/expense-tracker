@@ -105,7 +105,8 @@ Expenses are the single source of truth.
 - Mobile-first Tailwind (design ~380px up). Amount inputs use `inputMode="decimal"`.
 - User-app colours come from the `app-*` tokens in `app/globals.css` (e.g. `bg-app-surface`,
   `text-app-muted`), which handle dark mode themselves. Use them for new UI instead of
-  `gray-*`/`violet-*` classes. App icons are drawn by `scripts/generate-icons.mjs`, not edited by hand.
+  `gray-*`/`violet-*` classes. App icons and iPhone launch screens
+  (sizes in `lib/launchScreens.ts`) are drawn by `scripts/generate-icons.mjs`, not edited by hand.
 - Fonts live in `app/fonts/` (`next/font/local`). ESLint blocks `next/font/google`: it downloads during the build, so a
   Google Fonts outage would fail CI and deploys.
 - Prefer Server Components for reads; Client Components only where interactivity is needed.

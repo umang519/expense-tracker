@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { LAUNCH_SCREENS } from "../../lib/launchScreens";
 
 const installButton = (page: Page) => page.getByRole("button", { name: "Install the app" });
 
@@ -39,6 +40,20 @@ test.describe("iPhone", () => {
     await installButton(page).click();
     await expect(page.getByRole("dialog", { name: "Install Outlay" })).toContainText("Add to Home Screen");
   });
+});
+
+test("iPhones are given a launch screen for every size, without signing in", async ({ page, request }) => {
+  await page.goto("/");
+  await expect(page.locator('meta[name="apple-mobile-web-app-capable"]')).toHaveAttribute("content", "yes");
+  // Any other style could draw the page under the clock.
+  await expect(page.locator('meta[name="apple-mobile-web-app-status-bar-style"]')).toHaveAttribute("content", "default");
+  const links = page.locator('link[rel="apple-touch-startup-image"]');
+  await expect(links).toHaveCount(LAUNCH_SCREENS.length);
+  for (const { url, media } of LAUNCH_SCREENS) {
+    await expect(page.locator(`link[rel="apple-touch-startup-image"][media="${media}"]`)).toHaveAttribute("href", url);
+    const res = await request.get(url, { maxRedirects: 0 });
+    expect([res.status(), res.headers()["content-type"]]).toEqual([200, "image/png"]);
+  }
 });
 
 test.describe("iPad", () => {

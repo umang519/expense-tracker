@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { BRAND_COLOR } from "@/lib/brand";
+import { LAUNCH_SCREENS } from "@/lib/launchScreens";
 import { NO_FLASH_THEME_SCRIPT } from "@/lib/theme";
 import NotificationFallbackTrigger from "@/components/NotificationFallbackTrigger";
 import "./globals.css";
@@ -19,9 +20,13 @@ export const metadata: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    // Not "black-translucent": that draws the page under the clock, and our headers leave no room for it.
+    statusBarStyle: "default",
     title: "Outlay",
+    startupImage: LAUNCH_SCREENS.map(({ url, media }) => ({ url, media })),
   },
+  // iPhones ignore the launch screens without this older name; `capable` above only sends the new one.
+  other: { "apple-mobile-web-app-capable": "yes" },
   openGraph: {
     title: "Outlay — Track expenses in seconds",
     description: "A free, open-source expense tracker. Fast mobile entry, budgets, reports, and offline support.",

@@ -1,9 +1,11 @@
 import { existsSync, readFileSync } from "fs";
 import path from "path";
+import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import manifest from "@/app/manifest";
 import { BRAND_COLOR, EMAIL_COLORS } from "@/lib/brand";
 import { accountDisabledEmail, otpEmail } from "@/lib/email";
+import { LAUNCH_SCREENS } from "@/lib/launchScreens";
 
 const root = path.resolve(import.meta.dirname, "..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8");
@@ -25,6 +27,17 @@ describe("app icons and launch screen", () => {
     expect(read("app/globals.css")).toContain(`--app-hero: ${BRAND_COLOR};`);
     expect(read("public/icon.svg")).toContain(BRAND_COLOR);
     expect(read("public/offline.html")).toContain(`background: ${BRAND_COLOR};`);
+  });
+
+  // iPhones ignore an image that isn't exactly their screen's size.
+  it.each(LAUNCH_SCREENS)("the iPhone launch screen $url has its exact size and the brand colour", async (screen) => {
+    expect(pngSize(screen.url)).toBe(`${screen.pixelWidth}x${screen.pixelHeight}`);
+    const corner = await sharp(path.join(root, "public", screen.url))
+      .extract({ left: 0, top: 0, width: 1, height: 1 })
+      .removeAlpha()
+      .raw()
+      .toBuffer();
+    expect(`#${corner.toString("hex")}`).toBe(BRAND_COLOR);
   });
 
   it("emails use the app's light colours and no others", () => {
